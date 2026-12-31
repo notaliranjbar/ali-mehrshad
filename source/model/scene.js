@@ -141,4 +141,6 @@ function mount(box) {
   const loop = (ms) => { draw(ms / 1000); id = on ? requestAnimationFrame(loop) : 0 }
   new IntersectionObserver(([e]) => { on = e.isIntersecting; if (on && !id) id = requestAnimationFrame(loop) }).observe(box)
 }
-document.querySelectorAll('[data-scene]').forEach(mount)
+// The pages change without a reload, so site.js asks for the characters of each page when it is first shown.
+window.people = (root) => root.querySelectorAll('[data-scene]:not(.live)').forEach(mount)
+window.people(document.querySelector('.pg:not([hidden])') || document)

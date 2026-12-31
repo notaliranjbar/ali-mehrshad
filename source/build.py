@@ -1,5 +1,6 @@
 """Builds the founders' site (three static pages) into the repository root. Run: python source/build.py
-Texts and pages are here; the look is site.css and the behaviour is site.js, beside this file.
+Texts and pages are here; the look is site.css and the behaviour is site.js, beside this file. Both are written
+into the pages themselves, so the first view needs one request.
 The 3D parts come from model/ (shot.sh bundles them and draws the still pictures)."""
 import hashlib
 import json
@@ -10,7 +11,7 @@ HERE = Path(__file__).parent
 OUT = HERE.parent
 ICONS = HERE / "model/node_modules/simple-icons/icons"
 CSS = re.sub(r"\s*\n\s*", "\n", (HERE / "site.css").read_text(encoding="utf-8"))
-JS = "{\n" + (HERE / "site.js").read_text(encoding="utf-8") + "}\n"
+JS = "{\n" + re.sub(r"\n\s*(//[^\n]*)?(?=\n)", "", (HERE / "site.js").read_text(encoding="utf-8")) + "}\n"
 OWN = {  # small line icons, for things that have no brand of their own
     "sql": '<path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Zm0 0v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
     "product": '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Zm0 9 8-4.5M12 12v9m0-9L4 7.5"/>',
@@ -70,9 +71,10 @@ def pixels(rows: str, **ink) -> str:
     return f'<svg viewBox="0 0 {len(rows[0])} {len(rows)}" aria-hidden="true">{p}</svg>'
 
 
+ARROW = pixels("...L....... ..LL....... .LLLLLLLLLL LLLLLLLLLLL .LLLLLLLLLL ..LL....... ...L.......", L="currentColor")
 EN = re.compile(r"^[A-Za-z.]")
-# A new address for changed styles and scripts, so nobody sees the new page with the old look.
-VER = hashlib.sha1((CSS + JS).encode() + (OUT / "people.js").read_bytes()).hexdigest()[:8]
+# A new address for a changed 3D script, so nobody gets the old one from their cache.
+JS = JS.replace("__PEOPLE__", hashlib.sha1((OUT / "people.js").read_bytes()).hexdigest()[:8])
 GO = icon("go", "go")
 
 
@@ -86,13 +88,14 @@ def page(file: str, title: str, desc: str, body: str) -> None:
         ("ali.html", "علی", '<img class="px" src="a/face-ali.svg" width="26" height="26" alt="">'),
         ("mehrshad.html", "مهرشاد", '<img class="px" src="a/face-mehrshad.svg" width="26" height="26" alt="">'),
     )
-    nav = "".join(f'<a href="{h}"{" aria-current=page" if h == file else ""}>{i}{t}</a>' for h, t, i in pages)
+    nav = "".join(f'<a href="{h.replace("index.html", "./")}"{" aria-current=page" if h == file else ""}>{i}{t}</a>' for h, t, i in pages)
     (OUT / file).write_text(f"""<!doctype html>
 <html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>{title}</title><meta name="description" content="{desc}"><meta name="theme-color" content="#150d29"><link rel="icon" href="a/relay-tile-192.png"><link rel="stylesheet" href="style.css?v={VER}"></head>
-<body><header class="bar dark"><div class="w"><a class="logo" href="index.html"><img src="a/relay-symbol-white.svg" width="46" height="30" alt="جواب، صفحه‌ی اول"></a><nav class="dock" aria-label="صفحه‌ها">{nav}</nav></div></header>
-{body}
-<footer class="dark"><div class="w"><span>علی حسنی رنجبر و مهرشاد ارشد</span><a href="https://javab.app" dir="ltr">javab.app</a></div></footer><script src="site.js?v={VER}"></script><script src="people.js?v={VER}"></script></body></html>
+<title>{title}</title><meta name="description" content="{desc}"><meta name="theme-color" content="#150d29"><link rel="icon" href="a/relay-tile-192.png"><link rel="preload" as="font" type="font/woff2" href="a/vazirmatn-arabic-wght-normal.woff2" crossorigin>
+<style>{CSS}</style></head>
+<body><header class="bar dark"><div class="w"><a class="logo" href="./"><img src="a/relay-symbol-white.svg" width="46" height="30" alt="جواب، صفحه‌ی اول"></a><nav class="dock" aria-label="صفحه‌ها">{nav}</nav></div></header>
+<div class="pg" data-page="{file}" data-title="{title}">{body}</div>
+<script>{JS}</script></body></html>
 """, encoding="utf-8")
 
 
@@ -106,9 +109,9 @@ def contact(who, mail=True) -> str:
     return f'<a class="ib in" href="{i}" aria-label="LinkedIn">{icon("linkedin")}</a><a class="ib night" href="{g}" aria-label="GitHub">{icon("github")}</a>{e}'
 
 
-def photo(who) -> str:
-    w, h = {"ali": (304, 380), "mehrshad": (640, 800)}[who]
-    return f'<div class="photo"><img src="a/{who}-photo.webp" width="{w}" height="{h}" alt="عکس {NAMES[who]}"></div>'
+def photo(who, lazy="") -> str:
+    w, h = {"ali": (304, 380), "mehrshad": (480, 600)}[who]
+    return f'<div class="photo"><img src="a/{who}-photo.webp" width="{w}" height="{h}" alt="عکس {NAMES[who]}"{lazy or ' decoding="sync"'}></div>'
 
 
 def says(*who) -> str:
@@ -120,6 +123,7 @@ def cv_button(who, cls="", at="") -> str:
 
 
 ALI = "notaliranjbar"
+LAZY = ' loading="lazy"'
 NAMES = {"ali": "علی حسنی رنجبر", "mehrshad": "مهرشاد ارشد"}
 LINKS = {
     "ali": ("ialihranjbar@gmail.com", "https://www.linkedin.com/in/ali-hassani-ranjbar-54a21b337", "https://github.com/notaliranjbar"),
@@ -131,48 +135,31 @@ SAY = {
     "mehrshad": "خوره‌ی اتوماسیونم. هر کاری تکراری بشه، می‌سپرمش به هوش مصنوعی.",
 }
 
-# Only what Javab itself is built with. The founders' other tools stay beside the project they were used in.
+# Only what Javab itself is built with, as it sits on the table: what people touch, the brain, the ground it stands on.
 KIT = [
-    ("py", "Python", "python", "مغز جواب با پایتونه؛ از فهمیدن پیام مشتری تا جمع و تفریق حساب‌ها."),
-    ("fa", "FastAPI", "fastapi", "پنل، سایت و ربات‌ها از این راه با سرور حرف می‌زنن."),
-    ("llm", "مدل زبانی", "spark", "منظور آدم رو از پیام یا ویس می‌فهمه. حساب‌وکتاب رو کد انجام می‌ده، نه مدل."),
-    ("tg", "Telegram", "telegram", "مشتری توی همون تلگرام خودش سؤال می‌پرسه و سفارش می‌ده."),
-    ("pg", "PostgreSQL", "postgresql", "فاکتورها، انبار، نوبت‌ها و گفت‌وگوها اینجا نگه‌داری می‌شن."),
-    ("redis", "Redis", "redis", "صف کارها؛ یادآوری‌ها و پیام‌ها از اینجا سر وقت راه می‌افتن."),
-    ("tel", "Asterisk", "phone", "خط تلفن رو به جواب وصل می‌کنه."),
-    ("docker", "Docker", "docker", "کل جواب با یه دستور روی سرور بالا میاد و به‌روز می‌شه."),
-    ("react", "React", "react", "پنلی که صاحب کسب‌وکار باهاش کار می‌کنه، و خود سایت."),
-    ("ts", "TypeScript", "typescript", "زبان پنل و سایته و خیلی از خطاها رو قبل از کاربر نشون‌مون می‌ده."),
-    ("tw", "Tailwind", "tailwindcss", "ظاهر پنل و سایت، از رنگ‌ها تا حالت موبایل."),
-    ("git", "Git", "git", "هر تغییر ثبت می‌شه و اگه چیزی خراب شد، برمی‌گرده."),
+    ("Telegram", "telegram", "#4cb8ef", "مشتری توی همون تلگرام خودش سؤال می‌پرسه و سفارش می‌ده."),
+    ("React و TypeScript", "react", "#61dafb", "پنلی که صاحب کسب‌وکار باهاش کار می‌کنه، و خود سایت."),
+    ("Asterisk", "phone", "#ff9a4d", "خط تلفن رو به جواب وصل می‌کنه."),
+    ("FastAPI", "fastapi", "#2fc4ae", "پنل، سایت و ربات‌ها از این راه با سرور حرف می‌زنن."),
+    ("مدل زبانی", "spark", "#c9b6ff", "منظور آدم رو از پیام یا ویس می‌فهمه. حساب‌وکتاب رو کد انجام می‌ده، نه مدل."),
+    ("Python", "python", "#ffd548", "مغز جواب با پایتونه؛ از فهمیدن پیام مشتری تا جمع و تفریق حساب‌ها."),
+    ("PostgreSQL", "postgresql", "#7fa6ff", "فاکتورها، انبار، نوبت‌ها و گفت‌وگوها اینجا نگه‌داری می‌شن."),
+    ("Redis", "redis", "#ff6b5e", "صف کارها؛ یادآوری‌ها و پیام‌ها از اینجا سر وقت راه می‌افتن."),
+    ("Docker", "docker", "#4aa8ff", "کل جواب با یه دستور روی سرور بالا میاد و به‌روز می‌شه."),
 ]
+HINT = "روی هر ایجنت بزنید تا کارهاش رو ببینید."
 
 
-
-
-def wave(*heights) -> str:
-    return '<span class="wave" aria-hidden="true">' + "".join(f'<i style="--h:{h}"></i>' for h in heights) + "</span>"
+def team() -> str:
+    return '<ul class="team">' + "".join(f'<li><button type="button" class="ag" data-a="{a[0]}" aria-haspopup="dialog"><img src="a/{a[0]}-192.webp" width="192" height="192" alt="" loading="lazy">{a[1]}</button></li>' for a in AGENTS) + "</ul>"
 
 
 def javab() -> str:
-    """Javab in pictures: a small piece of each part, with one line under it."""
-    logos = [("digikala", "دیجی‌کالا"), ("basalam", "باسلام"), ("woocommerce", "ووکامرس"), ("mixin", "میکسین")]
-    net = [f'<img src="a/app-{k}.webp" width="160" height="160" alt="{n}" loading="lazy">' for k, n in logos]
-    me = '<img class="me" src="a/relay-tile-192.png" width="192" height="192" alt="جواب">'
-    tools = "".join(f'<button type="button" aria-pressed="false" aria-label="{n}" data-say="{x}">{icon(i)}</button>' for _, n, i, x in KIT)
-    return f"""<section class="sec" id="javab"><h2>جواب</h2><p class="lead">یه تیم هوش مصنوعی برای کسب‌وکارها. از شهریور ۱۴۰۵ دوتایی می‌سازیمش.</p>
-<div class="bento">
-<article class="t t1"><div class="chat"><div class="hd"><img src="a/admin-192.webp" width="192" height="192" alt="">عینک نور{icon("telegram")}</div>
-<p class="they m" style="--n:0">قیمت این فریم مشکی چنده؟</p><p class="us m" style="--n:1">۲٬۸۵۰٬۰۰۰ تومان. یه دونه مونده؛ براتون ثبت کنم؟</p><p class="they m" style="--n:2">آره، ممنون</p>
-<div class="slip m" style="--n:3"><div><b>سفارش سارا احمدی</b><small>فریم مشکی، مدل ۲۱۴</small></div><i>{icon("ok")}</i></div></div><h3>مشتری می‌پرسه، سفارشش ثبت می‌شه.</h3></article>
-<article class="t t2"><div class="books"><div><div class="voice"><span class="pl">{icon("play")}</span>{wave(30, 55, 85, 45, 70, 100, 60, 35, 75, 50, 90, 65, 40, 80, 55, 30, 60, 45, 25)}<small>۰:۰۴</small></div><q>«اجاره‌ی مغازه رو دادم، ۱۵ میلیون»</q></div>
-<div><ul class="rows"><li>اجاره‌ی مغازه<bdi dir="ltr">−۱۵٬۰۰۰٬۰۰۰</bdi></li><li>فروش فریم ۲۱۴<bdi dir="ltr">+۲٬۸۵۰٬۰۰۰</bdi></li><li>چک شرکت عدسی، فردا<bdi>۴۲٬۰۰۰٬۰۰۰</bdi></li></ul></div></div><h3>صاحب مغازه یه ویس می‌ده، حسابش نوشته می‌شه.</h3></article>
-<article class="t t3"><div class="call"><img src="a/phone-192.webp" width="192" height="192" alt="" loading="lazy"><div><b>اپراتور تلفنی</b><small>در حال صحبت، ۰:۲۴</small></div><span class="end2">{icon("phone")}</span></div>{wave(25, 40, 70, 55, 90, 60, 35, 75, 100, 65, 45, 85, 50, 30, 60, 95, 70, 40, 55, 80, 45, 30, 65, 50, 25)}<h3>تلفن رو هم جواب می‌ده.</h3></article>
-<article class="t t4"><div><span class="day">پنج‌شنبه ۱۰ دی</span><div class="slot2">۱۷:۰۰ مهدی کاظمی</div><div class="slot2 on">۱۸:۰۰ سارا احمدی<i>{icon("ok")}</i></div></div><h3>نوبت می‌ده و یادآوری می‌کنه.</h3></article>
-<article class="t t5"><div class="net">{net[0]}<b></b>{net[1]}<b></b>{me}<b></b>{net[2]}<b></b>{net[3]}</div><h3>به فروشگاه‌های اینترنتی وصله.</h3></article>
-<article class="t t6"><div class="heads">{"".join(f'<img src="a/{a[0]}-192.webp" width="192" height="192" alt="{a[1]}" loading="lazy">' for a in AGENTS)}</div><h3>از کد تا اسم و لوگو و قیافه‌ی ایجنت‌ها، کار خودمونه.</h3></article>
-</div>
-<div class="hot"><h3>با چی ساختیمش؟</h3><div class="inv">{tools}</div><p aria-live="polite"></p></div></section>"""
+    """Javab on one card: a crafting table (nine tools make one Javab) and the five agents it gives you."""
+    slots = "".join(f'<button type="button" aria-pressed="false" aria-label="{n}" data-say="{x}" style="--n:{k};--k:{c}">{icon(i)}</button>' for k, (n, i, c, x) in enumerate(KIT))
+    return f"""<section class="sec"><h2>جواب</h2><p class="lead">یه تیم هوش مصنوعی برای کسب‌وکارها. از شهریور ۱۴۰۵ دوتایی می‌سازیمش.</p>
+<div class="table dark"><div><div class="craft"><div class="slots">{slots}</div><span class="arrow">{ARROW}{ARROW}</span><a class="out" href="https://javab.app"><span><img src="a/relay-symbol-white.svg" width="92" height="60" alt="جواب"></span><bdi dir="ltr">javab.app</bdi></a></div><p class="say" aria-live="polite"></p></div>
+<div class="crew"><p class="hint">{HINT}</p>{team()}</div></div></section>"""
 
 
 # The three projects that get a look inside. frame: silver, burgundy, black, glacier (phones) or web (a browser window).
@@ -187,7 +174,7 @@ def small(name, kind, text, link, pic) -> dict:
 def projects(apps, rest) -> str:
     def mark(a):
         if a["logo"].startswith("a/"):
-            return f'<img src="{a["logo"]}" width="192" height="192" alt="">'
+            return f'<img src="{a["logo"]}" width="192" height="192" alt="" loading="lazy">'
         return f'<span class="ic" style="--pc:{a["tint"]};--pk:{a["ink"]}">{icon(a["logo"])}</span>'
 
     def one(a):
@@ -206,7 +193,7 @@ def projects(apps, rest) -> str:
         return f'<a class="r" href="{r["link"]}">{inner}</a>' if r["link"] else f'<div class="r">{inner}</div>'
 
     pick = "".join(f'<button type="button" aria-pressed="false" aria-label="{a["name"]}">{mark(a)}</button>' for a in apps)
-    return f"""<section class="sec" id="projects"><h2>پروژه‌ها</h2><div class="pick">{pick}</div><div class="show">{"".join(map(one, apps))}</div>
+    return f"""<section class="sec"><h2>پروژه‌ها</h2><div class="pick">{pick}</div><div class="show">{"".join(map(one, apps))}</div>
 <div class="rest" style="--c:{len(rest)}">{"".join(map(two, rest))}</div></section>"""
 
 
@@ -215,17 +202,17 @@ def cv(who, role, about, apps, rest, life, side, plain, desc):
     name, other = NAMES[who], "mehrshad" if who == "ali" else "ali"
     years = "".join(f"<li><time>{w}</time><h3>{t}</h3>{f'<em>{o}</em>' if o else ''}{f'<p>{x}</p>' if x else ''}</li>" for w, t, o, x in life)
     m, i, g = LINKS[who]
-    paper = f"""<section class="paper"><header><div><h1>{name}</h1><strong>{role}</strong><p>{about}</p><p class="c"><span>{m}</span><span>{i[12:]}</span><span>{g[8:]}</span></p></div>{photo(who)}</header>
+    paper = f"""<section class="paper"><header><div><h1>{name}</h1><strong>{role}</strong><p>{about}</p><p class="c"><span>{m}</span><span>{i[12:]}</span><span>{g[8:]}</span></p></div>{photo(who, LAZY)}</header>
 <h2>جواب (javab.app)</h2><p>یه تیم هوش مصنوعی برای کسب‌وکارها که از شهریور ۱۴۰۵ دوتایی ساختیم: جواب مشتری توی پیام‌رسان‌ها و سایت، نوبت‌دهی، اپراتور تلفنی، حسابداری و انبار، و اتصال به فروشگاه‌های اینترنتی. ساخته‌شده با <bdi dir="ltr">Python، FastAPI، PostgreSQL، Redis، React، TypeScript، Docker</bdi>.</p>
 <h2>پروژه‌ها</h2><div class="g o">{"".join(f'<div><h3>{bdi(a["name"])}</h3><small>{a["kind"]}، {"، ".join(bdi(t) for t in a["tech"])}</small><p>{a["text"]}</p></div>' for a in apps)}</div><div class="g" style="margin-top:5px">{"".join(f'<div><h3>{bdi(r["name"])}</h3><small>{r["kind"]}</small><p>{r["text"]}</p></div>' for r in rest)}</div>
 <h2>سابقه و تحصیلات</h2>{"".join(f'<div class="j"><time>{w}</time><div><h3>{t}</h3>{f"، {o}" if o else ""}{f"<p>{x}</p>" if x else ""}</div></div>' for w, t, o, x in life)}{plain}</section>"""
     page(f"{who}.html", f"{name}، {role}", desc, f"""<div class="dark"><div class="w top"><div><h1>{name}</h1><strong>{role}</strong><p class="ab">{about}</p><div class="ibs">{contact(who)}<button class="btn pale" onclick="print()">رزومه (PDF)</button></div></div>
-<div class="face" {says(who)}>{photo(who)}<div class="face3d" data-scene="{who}"><img src="a/{who}-3d.png" width="900" height="1000" alt="{name} به شکل شخصیت ماینکرفت"></div><div class="talk" aria-live="polite" hidden><p></p></div></div></div></div>
+<div class="face" {says(who)}>{photo(who)}<div class="face3d" data-scene="{who}"><img src="a/{who}-3d.webp" width="900" height="1000" fetchpriority="high" decoding="sync" alt="{name} به شکل شخصیت ماینکرفت"></div><div class="talk" aria-live="polite" hidden><p></p></div></div></div></div>
 <main class="w cv">{javab()}
 {projects(apps, rest)}
-<section class="sec" id="work"><h2>سابقه</h2><div class="life"><ol class="tl"><span class="man" style="background-image:url(a/climb-{who}.png)" aria-hidden="true"></span>{years}</ol><aside class="side">{side}</aside></div></section></main>
-<div class="dark next"><div class="w end"><img class="px" src="a/face-{other}.svg" width="64" height="64" alt=""><h2>{NAMES[other]}، هم‌بنیان‌گذار جواب</h2><a class="btn" href="{other}.html">رزومه{GO}</a></div></div>
-{paper}""")
+<section class="sec"><h2>سابقه</h2><div class="life"><ol class="tl"><span class="man" style="background-image:url(a/climb-{who}.webp)" aria-hidden="true"></span>{years}</ol><aside class="side">{side}</aside></div></section></main>
+<div class="dark"><div class="w doors"><a class="door night" href="{other}.html"><img class="px" src="a/face-{other}.svg" width="56" height="56" alt=""><b>{NAMES[other]}، هم‌بنیان‌گذار جواب</b>{GO}</a>{SITE}</div></div>
+{agent_sheet()}{paper}""")
 
 
 # key, name, one line, what it can do, where it works
@@ -250,10 +237,17 @@ AGENTS = [
 
 def agent_sheet() -> str:
     one = "".join(
-        f'<section class="who" data-a="{k}" hidden><header><img src="a/{k}-192.webp" width="192" height="192" alt=""><div><h2>{n}</h2><p>{x}</p></div></header>'
+        f'<section class="who" data-a="{k}" hidden><header><img src="a/{k}-192.webp" width="192" height="192" alt="" loading="lazy"><div><h2>{n}</h2><p>{x}</p></div></header>'
         f'<ul>{"".join(f"<li>{icon(i)}{t}</li>" for i, t in can)}</ul><p class="where"><b>کجا کار می‌کنه؟</b> {where}</p></section>' for k, n, x, can, where in AGENTS)
-    swap = "".join(f'<button type="button" data-a="{a[0]}" aria-label="{a[1]}"><img src="a/{a[0]}-192.webp" width="192" height="192" alt=""></button>' for a in AGENTS)
+    swap = "".join(f'<button type="button" data-a="{a[0]}" aria-label="{a[1]}"><img src="a/{a[0]}-192.webp" width="192" height="192" alt="" loading="lazy"></button>' for a in AGENTS)
     return f'<dialog class="sheet" aria-label="کارهای هر ایجنت"><button type="button" class="x" aria-label="بستن">{icon("x")}</button>{one}<div class="swap">{swap}</div></dialog>'
+
+
+SITE = f'<a class="door" href="https://javab.app"><img class="sy" src="a/relay-symbol-white.svg" width="56" height="36" alt=""><b><bdi dir="ltr">javab.app</bdi><small>سایت جواب</small></b>{icon("out", "go")}</a>'
+
+
+def tongues(*langs) -> str:
+    return '<h2>زبان‌ها</h2><ul class="lang">' + "".join(f'<li><b dir="ltr">{c}</b>{n}<span>{bdi(lv)}</span></li>' for c, n, lv in langs) + "</ul>"
 
 
 def tag(i, who) -> str:
@@ -261,16 +255,16 @@ def tag(i, who) -> str:
 
 
 def founder(who, role, study) -> str:
-    return f'<article class="f"><a class="pic" href="{who}.html" tabindex="-1" aria-hidden="true">{photo(who)}</a><div><h3><a href="{who}.html">{NAMES[who]}</a></h3><p><b>{role}</b>{study}</p><div class="ibs">{contact(who, mail=False)}</div></div></article>'
+    return f'<article class="f"><a class="pic" href="{who}.html" tabindex="-1" aria-hidden="true">{photo(who, LAZY)}</a><div><h3><a href="{who}.html">{NAMES[who]}</a></h3><p><b>{role}</b>{study}</p><div class="ibs">{contact(who, mail=False)}</div></div></article>'
 
 
 page("index.html", "علی و مهرشاد، هم‌بنیان‌گذاران جواب", "علی حسنی رنجبر و مهرشاد ارشد، هم‌بنیان‌گذاران جواب، یک تیم هوش مصنوعی برای کسب‌وکارها. معرفی، پروژه‌ها و رزومه‌ی هر دو.", f"""<div class="dark hero"><div class="w"><h1>علی و مهرشاد، هم‌بنیان‌گذاران جواب</h1>
 <p>جواب یه تیم هوش مصنوعی برای کسب‌وکارهاست؛ چند تا ایجنت هماهنگ که ۲۴ ساعته و سریع کارها رو انجام می‌دن.</p></div>
-<div class="stage" data-scene="both" {says("ali", "mehrshad")}><picture><source media="(max-width:760px)" srcset="a/both-m.png"><img src="a/both.png" width="1600" height="640" alt="علی و مهرشاد به شکل شخصیت‌های ماینکرفت، دو طرف نشان جواب که از بلوک ساخته شده"></picture>{tag(0, "ali")}{tag(1, "mehrshad")}{cv_button("ali", "pale", ' data-at="0"')}{cv_button("mehrshad", "pale", ' data-at="1"')}<div class="talk" aria-live="polite" hidden><p></p></div></div></div>
+<div class="stage" data-scene="both" {says("ali", "mehrshad")}><picture><source media="(max-width:760px)" srcset="a/both-m.webp"><img src="a/both.webp" width="1600" height="640" fetchpriority="high" alt="علی و مهرشاد به شکل شخصیت‌های ماینکرفت، دو طرف نشان جواب که از بلوک ساخته شده"></picture>{tag(0, "ali")}{tag(1, "mehrshad")}{cv_button("ali", "pale", ' data-at="0"')}{cv_button("mehrshad", "pale", ' data-at="1"')}<div class="talk" aria-live="polite" hidden><p></p></div></div></div>
 <main><section class="w sec duo" aria-label="بنیان‌گذاران">{founder("ali", "برنامه‌نویس فول‌استک", "علوم کامپیوتر امیرکبیر")}{founder("mehrshad", "برنامه‌نویس", "مهندسی برق شریف")}</section>
 <section class="w sec" style="padding-bottom:72px"><div class="why"><h2>چرا جواب رو ساختیم؟</h2><p>چون می‌خواستیم هوش مصنوعی به کسب‌وکارهای سنتی ایران هم برسه؛ به مغازه‌ای که هنوز حسابش توی دفتره و صاحبش خودش جواب همه رو می‌ده.</p></div>
-<p class="hint">روی هر ایجنت بزنید تا کارهاش رو ببینید.</p><ul class="team">{"".join(f'<li><button type="button" class="ag" data-a="{a[0]}" aria-haspopup="dialog"><img src="a/{a[0]}-192.webp" width="192" height="192" alt="">{a[1]}</button></li>' for a in AGENTS)}</ul></section></main>
-<section class="dark"><div class="w end"><img src="a/javab-assistant-384.webp" width="384" height="384" alt=""><h2>خود جواب رو ببینید</h2><a class="btn" href="https://javab.app"><bdi dir="ltr">javab.app</bdi>{GO}</a></div></section>{agent_sheet()}""")
+<p class="hint">{HINT}</p>{team()}</section></main>
+<div class="dark"><div class="w doors one">{SITE}</div></div>{agent_sheet()}""")
 
 FILTER = '<svg viewBox="0 0 320 200" style="height:100%;shape-rendering:auto" aria-hidden="true"><path d="M0 34h320M0 74h320M0 115h320M0 156h320M40 0v200M100 0v200M160 0v200M220 0v200M280 0v200" stroke="#3b2c63" fill="none"/><path d="M0 34.3 2 34.3 4 34.3 6 34.4 8 34.4 10 34.4 12 34.4 14 34.4 16 34.5 18 34.5 20 34.5 22 34.6 24 34.6 26 34.6 28 34.7 30 34.7 32 34.8 34 34.8 36 34.8 38 34.9 40 35.0 42 35.0 44 35.1 46 35.1 48 35.2 50 35.3 52 35.4 54 35.5 56 35.5 58 35.6 60 35.7 62 35.9 64 36.0 66 36.1 68 36.2 70 36.4 72 36.5 74 36.7 76 36.9 78 37.1 80 37.3 82 37.5 84 37.7 86 37.9 88 38.2 90 38.5 92 38.8 94 39.1 96 39.5 98 39.9 100 40.3 102 40.7 104 41.2 106 41.7 108 42.3 110 42.9 112 43.6 114 44.3 116 45.1 118 46.0 120 46.9 122 48.0 124 49.1 126 50.3 128 51.7 130 53.2 132 54.9 134 56.8 136 58.9 138 61.3 140 63.9 142 67.0 144 70.5 146 74.7 148 79.7 150 85.8 152 93.7 154 104.7 156 122.7 158 156.4 160 133.7 162 110.2 164 97.3 166 88.5 168 81.8 170 76.4 172 72.0 174 68.2 176 65.0 178 62.2 180 59.7 182 57.5 184 55.6 186 53.8 188 52.3 190 50.8 192 49.5 194 48.4 196 47.3 198 46.3 200 45.4 202 44.6 204 43.9 206 43.2 208 42.5 210 41.9 212 41.4 214 40.9 216 40.5 218 40.0 220 39.6 222 39.3 224 38.9 226 38.6 228 38.3 230 38.0 232 37.8 234 37.6 236 37.3 238 37.1 240 36.9 242 36.8 244 36.6 246 36.4 248 36.3 250 36.1 252 36.0 254 35.9 256 35.8 258 35.7 260 35.6 262 35.5 264 35.4 266 35.3 268 35.2 270 35.2 272 35.1 274 35.0 276 35.0 278 34.9 280 34.9 282 34.8 284 34.8 286 34.7 288 34.7 290 34.6 292 34.6 294 34.6 296 34.5 298 34.5 300 34.5 302 34.5 304 34.4 306 34.4 308 34.4 310 34.4 312 34.3 314 34.3 316 34.3 318 34.3 320 34.3" fill="none" stroke="#c9b6ff" stroke-width="4" stroke-linejoin="round"/></svg>'  # its notch: 19.49 kHz, 36 dB
 NOTE = pixels("....VVVVV ....VVVVV ....V...V ....V...V ....V...V ....V...V .LLLV.LLL LLLLVLLLL LLLL.LLLL .LL...LL.", V="#c9b6ff", L="#8148f4")
@@ -282,16 +276,16 @@ cv("ali", "هم‌بنیان‌گذار جواب و برنامه‌نویس فو
    [app("NearMe", "اپ موبایل", "دستت رو هر جای نقشه بذاری، نزدیک‌ترین کافه، پارک یا پارکینگ رو نشونت می‌ده.", ["React Native", "Expo"], repo("NearMe-application", ALI), "a/nearme-192.webp", "nearme-screen", "glacier", "#cfe3f1"),
     app("Alikala", "فروشگاه اینترنتی", "یه فروشگاه کامل، از ویترین و دسته‌بندی تا سبد خرید و ثبت سفارش.", ["React", "JavaScript"], repo("Alikala-shop", ALI), "bag", "alikala-screen", "web", "#ffdcc4", "#9a4a12"),
     app("ALITEX", "صرافی ارز دیجیتال", "قیمت‌ها رو از بازار واقعی می‌گیره؛ خرید، فروش و تبدیلش با پول آزمایشیه.", ["React", "JavaScript"], repo("ALITEX-exchange", ALI), "coin", "alitex-screen", "web", "#c5ecdb", "#0c6b48")],
-   [small("پخش آنلاین موسیقی", "پروژه‌ی دانشگاه، Java", "منطق پشت یه Spotify: دنبال‌کردن، لیست پخش، و فرق کاربر عادی با ویژه.", repo("AUT-spotify-project", ALI), NOTE),
-    small("پایگاه داده", "پروژه‌ی دانشگاه، Java", "از صفر، بدون کتابخونه‌ی آماده. هر داده اول سنجیده می‌شه، بعد ذخیره.", repo("AUT-norooz-project", ALI), BASE),
-    small("پیستل", "سایت برند", "سایت یه برند، که هم طراحیش با من بود هم ساختش.", None, BLOOM)],
+   [small("پخش آنلاین موسیقی", "برنامه‌نویسی پیشرفته با Java", "مدل‌سازی شیءگرای کاربر و لیست پخش؛ رفتار حساب عادی و ویژه با الگوی Strategy.", repo("AUT-spotify-project", ALI), NOTE),
+    small("پایگاه داده‌ی درون‌حافظه‌ای", "برنامه‌نویسی پیشرفته با Java", "ذخیره و بازیابی موجودیت‌ها، با اعتبارسنجی پیش از ثبت و بدون کتابخانه‌ی آماده.", repo("AUT-norooz-project", ALI), BASE),
+    small("پیستل", "وب‌سایت برند", "طراحی رابط کاربری و پیاده‌سازی کامل سایت.", None, BLOOM)],
    [("از شهریور ۱۴۰۵", "هم‌بنیان‌گذار جواب", "", ""),
     ("از ۱۴۰۴", "توسعه‌دهنده‌ی وب و صفحه‌آرا", "مجله‌ی حلقه، دانشگاه امیرکبیر", "سایت مجله رو با React ساختم؛ مطلب‌های علمی از همون‌جا فرستاده و مدیریت می‌شن."),
     ("۱۴۰۳ تا ۱۴۰۴", "معلم خصوصی فیزیک", "دبیرستان نمونه دولتی جلال آل احمد", ""),
     ("۱۴۰۲ تا ۱۴۰۳", "عضو تیم برنامه‌نویسی", "سازگار، برنامه‌ی حسابداری", 'با <bdi dir="ltr">.NET</bdi> خطاهای برنامه‌ی ویندوزی رو پیدا و درست می‌کردم.'),
     ("از ۱۴۰۲", "کارشناسی علوم کامپیوتر", "دانشگاه صنعتی امیرکبیر", "دستیار آموزشی برنامه‌نویسی پیشرفته با استاد قطاری، و آنالیز ریاضی با استاد شمسی"),
     ("۱۳۹۹ تا ۱۴۰۲", "دیپلم ریاضی فیزیک", "علامه حلی ۳", "رتبه‌ی ۸۹۲ کشوری کنکور ریاضی")],
-   """<h2>زبان‌ها</h2><ul class="hi"><li><b>سلام</b><small>فارسی، زبان مادری</small></li><li><b dir="ltr" lang="en">Hello</b><small>انگلیسی، روان</small></li><li><b dir="ltr" lang="de">Hallo</b><small>آلمانی، روان</small></li><li><b lang="ar">مرحبا</b><small>عربی، روان</small></li><li><b dir="ltr" lang="zh">你好</b><small>چینی، B1</small></li></ul>
+   tongues(("FA", "فارسی", "زبان مادری"), ("EN", "انگلیسی", "روان"), ("DE", "آلمانی", "روان"), ("AR", "عربی", "روان"), ("ZH", "چینی", "B1")) + """
 <h2>فعالیت‌ها</h2><ul class="act"><li>اکو<small>دستیار اجرایی دبیر جوانان، دارای گواهی</small></li><li>انجمن صلح غرب آسیا<small>عضو، دارای گواهی</small></li></ul>""",
    "<h2>زبان‌ها و فعالیت‌ها</h2><p>فارسی (زبان مادری)، انگلیسی، آلمانی و عربی (روان)، چینی (B1). دستیار اجرایی دبیر جوانان اکو، و عضو انجمن صلح غرب آسیا؛ هر دو با گواهی.</p>",
    "رزومه‌ی علی حسنی رنجبر، هم‌بنیان‌گذار جواب و برنامه‌نویس فول‌استک.")
@@ -301,17 +295,15 @@ cv("mehrshad", "هم‌بنیان‌گذار جواب و برنامه‌نویس
    [app("سمادیار", "ربات رزرو غذای شریف", "غذای دانشگاه رو خودش رزرو می‌کنه. باز شدن رزرو رو خبر می‌ده، با سلیقه و اعتبار هر نفر غذا انتخاب می‌کنه و از انتخاب‌های قبلیش یاد می‌گیره. همه‌ش توی یه مینی‌اپ یوزرفرندلی تلگرام.", ["JavaScript", "Telegram Mini App"], "https://t.me/SamadyarBot", "a/samadyar-192.webp", "samadyar-screen", "silver", "#cfe0ff"),
     app("CW Autopilot", "دستیار درس‌های شریف", "فایل، تکلیف و نمره‌ی جدید رو خبر می‌ده، ددلاین‌ها رو یادآوری می‌کنه و تمرین رو از خود تلگرام تحویل می‌ده. برنامه‌ی هفتگی، امتحان‌ها و کارنامه هم توی مینی‌اپشه، که کسی مجبور نباشه با UI سایت دانشگاه سروکله بزنه.", ["Python", "JavaScript"], "https://t.me/CW_AutopilotBot", "a/cw-autopilot-192.webp", "cw-autopilot-screen", "burgundy", "#fbd9d0"),
     app("پاورچی", "ربات قطعی برق", "هر نیم ساعت برنامه‌ی خاموشی رو از «برق من» می‌گیره، ۶۰ و ۱۵ دقیقه قبلش توی گروه خانواده خبر می‌ده و قبل از رفتن برق، کامپیوتر رو خاموش می‌کنه که آسیب نبینه.", ["Python", "Telegram Bot API"], None, "a/powerchi-192.webp", "powerchi-screen", "black", "#ffe3a3")],
-   [small("MorghSpicy", "شبیه‌ساز مدار با C++، گروه سه‌نفره", "موتور حلش رو از صفر نوشتیم. مدار رو می‌کشی، شکل موجش رو تحویل می‌گیری.", repo("MorghSpicy"), "ms-plot"),
-    small("صدای زیر آژیر", "پردازش سیگنال با MATLAB", "حرف یه پلیس زیر آژیر گم شده بود. آژیر رو توی طیفش پیدا کردم و کشیدم بیرون.", repo("voice-siren-separation-fft"), "siren"),
-    small("تقویت‌کننده‌ی صدا", "طراحی مدار با LTspice", "بیست ترانزیستور، بدون آی‌سی. اعوجاجش توی شبیه‌سازی ده برابر کمتر از حد مجاز شد.", repo("Discrete-Audio-Amplifier"), "amp-schematic"),
-    small("فیلتر فعال ۲۰ کیلوهرتز", "طراحی مدار، دونفره", "از معادله تا مدار، با دست حساب شد. فرکانسش توی شبیه‌سازی کمتر از ۳ درصد خطا داشت.", repo("Analog-Filter-Design-and-ANC"), FILTER)],
+   [small("MorghSpicy", "شبیه‌ساز مدار با C++، گروه سه‌نفره", "تحلیل گره اصلاح‌شده (MNA) با حل نیوتن رافسون؛ پاسخ گذرا، DC و AC.", repo("MorghSpicy"), "ms-plot"),
+    small("جداسازی طیفی گفتار از آژیر", "پردازش سیگنال با MATLAB", "تحلیل فوریه و فیلتر میان‌نگذر ۶۸۰ تا ۱۶۲۰ هرتز؛ حذف باند آژیر با حفظ گفتار.", repo("voice-siren-separation-fft"), "siren"),
+    small("تقویت‌کننده‌ی صوتی کلاس AB", "طراحی و شبیه‌سازی با LTspice", "ورودی تفاضلی، کسکود تاشده و فیدبک منفی؛ اعوجاج هارمونیکی ۰٫۰۰۷۴ درصد.", repo("Discrete-Audio-Amplifier"), "amp-schematic"),
+    small("فیلتر فعال متغیر حالت", "طراحی مدار آنالوگ، گروه دونفره", "از تابع تبدیل تا سنتز مدار با سه آپ‌امپ؛ خطای فرکانس ۲٫۵۵ درصد در شبیه‌سازی.", repo("Analog-Filter-Design-and-ANC"), FILTER)],
    [("از شهریور ۱۴۰۵", "هم‌بنیان‌گذار جواب", "", ""),
     ("از شهریور ۱۴۰۵", "کارآموز پژوهشی", "آزمایشگاه دکتر آرش امینی، دانشگاه صنعتی شریف", "پردازش سیگنال و هوش مصنوعی؛ فعلاً دارم بهینه‌سازی محدب، یادگیری ماشین و یادگیری عمیق می‌خونم."),
     ("از بهمن ۱۴۰۴", "دستیار آموزشی مدار و الکترونیک", "دانشگاه صنعتی شریف، دکتر فاطمی‌زاده و دکتر رجائیان", "کمک به گروه‌ها توی آزمایشگاه، و ساخت یه آزمایش مجازی برای کلاس‌های آنلاین"),
-    ("۱۴۰۳ تا ۱۴۰۷ (پیش‌بینی)", "کارشناسی مهندسی برق", "دانشگاه صنعتی شریف", "معدل ۱۷٫۵۰ از ۲۰، و ۱۸٫۸۱ در درس‌های برق"),
+    ("از ۱۴۰۳", "دانشجوی مهندسی برق", "دانشگاه صنعتی شریف", "معدل تا امروز ۱۷٫۵۰، و در درس‌های برق ۱۸٫۸۱"),
     ("۱۴۰۳", "رتبه‌ی ۲۹۵ کشوری کنکور", "ریاضی و فیزیک", "")],
-   """<h2>زبان‌ها</h2><ul class="hi"><li><b>سلام</b><small>فارسی، زبان مادری</small></li><li><b dir="ltr" lang="en">Hello</b><small>انگلیسی، روان</small></li></ul>""",
+   tongues(("FA", "فارسی", "زبان مادری"), ("EN", "انگلیسی", "روان")),
    "<h2>زبان‌ها</h2><p>فارسی (زبان مادری)، انگلیسی (روان)</p>",
    "رزومه‌ی مهرشاد ارشد، هم‌بنیان‌گذار جواب و برنامه‌نویس.")
-(OUT / "style.css").write_text(CSS, encoding="utf-8")
-(OUT / "site.js").write_text(JS, encoding="utf-8")

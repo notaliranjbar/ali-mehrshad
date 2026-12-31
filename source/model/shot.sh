@@ -13,4 +13,13 @@ strip(){ { printf '<!doctype html><style>*{margin:0}body{background:transparent;
 }
 strip ali & strip mehrshad & wait
 npx esbuild faces.js --bundle --platform=node --outfile=faces.out.cjs --log-level=warning && node faces.out.cjs ../../a && rm -f faces.out.cjs
-rm -f still-*.html; ls -la ../../a/*.png ../../people.js
+# the site uses them as webp, a third of the size
+python - <<'PY'
+from PIL import Image
+import os
+for n in ("both", "both-m", "ali-3d", "mehrshad-3d", "climb-ali", "climb-mehrshad"):
+    f = f"../../a/{n}.png"
+    Image.open(f).save(f[:-3] + "webp", quality=88, method=6, alpha_quality=95)
+    os.remove(f)
+PY
+rm -f still-*.html; ls -la ../../a/*.webp ../../people.js
