@@ -99,10 +99,13 @@ function mount(box) {
     for (const n of ['pointerup', 'pointercancel']) box.addEventListener(n, () => { drag = null })
   }
   const base = people[0].root.rotation.y
+  // Tapping a name makes that one wave back.
+  let now = 0; const called = [-9, -9]; box.addEventListener('talk', (e) => { called[e.detail] = now })
   function draw(t) {
+    now = t
     // Wave hello on arrival, then now and then.
     const c = t % 9, wave = still || calm ? (kind === 'both' ? 0 : 0) : THREE.MathUtils.smoothstep(c, 0.5, 1) * (1 - THREE.MathUtils.smoothstep(c, 2.6, 3.1))
-    people.forEach((p, i) => pose(p, still || calm ? 0 : t, kind === 'both' ? i : idx, { x: mouse.x * 0.6 - p.root.rotation.y * 0.55, y: mouse.y * 0.3 }, wave))
+    people.forEach((p, i) => pose(p, still || calm ? 0 : t, kind === 'both' ? i : idx, { x: mouse.x * 0.6 - p.root.rotation.y * 0.55, y: mouse.y * 0.3 }, still || calm ? 0 : Math.max(wave, THREE.MathUtils.smoothstep(t - called[i], 0, 0.4) * (1 - THREE.MathUtils.smoothstep(t - called[i], 2, 2.5)))))
     if (still || calm) people.forEach((p) => { p.parts.head.rotation.set(0, -p.root.rotation.y * 0.55, 0) })
     if (kind === 'both') { world.rotation.y = still || calm ? 0 : lerp(world.rotation.y, mouse.x * 0.05, 0.06) }
     else { if (drag === null && Math.abs(spin) > 0.002 && !calm) spin = lerp(spin, Math.round(spin / (2 * Math.PI)) * 2 * Math.PI, 0.03); people[0].root.rotation.y = base + spin }
