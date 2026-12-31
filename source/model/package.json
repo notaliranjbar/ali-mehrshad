@@ -1,0 +1,1 @@
+{"name":"founders-model","private":true,"type":"module","dependencies":{"esbuild":"^0.28.2","simple-icons":"^16.40.0","three":"^0.187.0"}}
