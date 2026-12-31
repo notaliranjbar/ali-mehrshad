@@ -1,4 +1,5 @@
 """Builds the founders' site (three static pages) into the repository root. Run: python source/build.py
+Texts and pages are here; the look is site.css and the behaviour is site.js, beside this file.
 The 3D parts come from model/ (shot.sh bundles them and draws the still pictures)."""
 import hashlib
 import json
@@ -8,7 +9,9 @@ from pathlib import Path
 HERE = Path(__file__).parent
 OUT = HERE.parent
 ICONS = HERE / "model/node_modules/simple-icons/icons"
-OWN = {  # small line icons for skills that have no brand of their own
+CSS = re.sub(r"\s*\n\s*", "\n", (HERE / "site.css").read_text(encoding="utf-8"))
+JS = "{\n" + (HERE / "site.js").read_text(encoding="utf-8") + "}\n"
+OWN = {  # small line icons, for things that have no brand of their own
     "sql": '<path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Zm0 0v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
     "product": '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Zm0 9 8-4.5M12 12v9m0-9L4 7.5"/>',
     "brand": '<path d="M4 4h8l8 8-8 8-8-8V4Zm4.5 4.5h.01"/>',
@@ -22,161 +25,107 @@ OWN = {  # small line icons for skills that have no brand of their own
     "phone": '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1.5 1.5 0 0 1-1.5 1.5C10.5 20 4 13.5 3.5 5.5A1.5 1.5 0 0 1 5 4Z"/>',
     "spark": '<path d="M12 3c.6 5 3.5 8.4 9 9-5.5.6-8.4 4-9 9-.6-5-3.5-8.4-9-9 5.5-.6 8.4-4 9-9Z"/>',
     "mail": '<path d="M3 5h18v14H3V5Zm0 1 9 7 9-7"/>',
+    "go": '<path d="M19 12H5m6-6-6 6 6 6"/>',
+    "x": '<path d="m6 6 12 12M18 6 6 18"/>',
+    "out": '<path d="M8 16 17 7M9 7h8v8"/>',
+    "ok": '<path d="m5 12.5 4.500 4.500L19 7.500"/>',
+    "play": '<path fill="currentColor" d="M8 5v14l11-7L8 5Z"/>',
+    "chat": '<path d="M4 5h16v11H11l-4 4v-4H4V5Zm4 4h8m-8 3h5"/>',
+    "cart": '<path d="M3 4h2.500l2.200 11h10.500L20 7.500H6.200M9 20h.01M17 20h.01"/>',
+    "pen": '<path d="m4 20 1-4.500L16.500 4 20 7.500 8.500 19 4 20Zm10-13.500 3.500 3.500"/>',
+    "hand": '<path d="M4 12h11m-4-4 4 4-4 4M19 5v14"/>',
+    "cal": '<path d="M4 6h16v14H4V6Zm0 5h16M8 3v5m8-5v5"/>',
+    "card": '<path d="M3 6h18v12H3V6Zm0 4h18M6.500 14.500h4"/>',
+    "bell": '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15L6 16Zm4 4.500h4"/>',
+    "move": '<path d="M4 8h13l-3-3m6 11H7l3 3"/>',
+    "sun": '<path d="M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8Zm0-5v1.500m0 15V21m9-9h-1.500m-15 0H3m15.400-6.400-1.100 1.100M6.700 17.300l-1.100 1.100m12.800 0-1.100-1.100M6.700 6.700 5.600 5.600"/>',
+    "tag2": '<path d="M12 3h9v9l-9 9-9-9 9-9Zm4.500 4.500h.01"/>',
+    "clock": '<path d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18Zm0 4.500V12l3 2"/>',
+    "note": '<path d="M5 4h14v12l-4 4H5V4Zm4 5h6m-6 4h3m3 7v-4h4"/>',
+    "bill": '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Zm3 5h6m-6 4h6"/>',
+    "chart": '<path d="M4 20V4m0 16h16M8 16v-4m4 4V8m4 8v-6"/>',
+    "box": '<path d="m12 3 8 4.500v9L12 21l-8-4.500v-9L12 3Zm0 9 8-4.500M12 12v9m0-9L4 7.500"/>',
+    "send": '<path d="M21 3 3 10.500l6.500 3L13 20l8-17Zm0 0L9.500 13.500"/>',
+    "stop": '<path d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18ZM6 6l12 12"/>',
+    "mic": '<path d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0V5Zm-4 6a7 7 0 0 0 14 0m-7 7v3"/>',
+    "bag": '<path d="M5 8h14l1 13H4L5 8Zm4 3V7a3 3 0 0 1 6 0v4"/>',
+    "coin": '<path d="M4 15 9 9l4 4 7-8m0 0h-5m5 0v5M4 20h16"/>',
 }
 LINKEDIN = "M4.980 3a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM2.9 9.6h4.150V21H2.9V9.6Zm6.750 0h3.980v1.560h.06c.55-1.050 1.910-2.150 3.930-2.150 4.2 0 4.980 2.760 4.980 6.360V21h-4.150v-4.990c0-1.190-.02-2.720-1.660-2.720-1.660 0-1.910 1.3-1.910 2.630V21H9.650V9.6Z"
 
 
-def icon(name: str) -> str:
+def icon(name: str, cls="") -> str:
     if name == "linkedin":
         return f'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="{LINKEDIN}"/></svg>'
     if name in OWN:
-        return f'<svg class="own" viewBox="0 0 24 24" aria-hidden="true">{OWN[name]}</svg>'
+        return f'<svg class="own {cls}" viewBox="0 0 24 24" aria-hidden="true">{OWN[name]}</svg>'
     d = re.search(r'<path d="([^"]+)"', (ICONS / f"{name}.svg").read_text(encoding="utf-8"))[1]
     return f'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="{d}"/></svg>'
 
 
-CSS = """
-@font-face{font-family:Vazirmatn;src:url(a/vazirmatn-arabic-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+200C-200F,U+FB50-FDFF,U+FE70-FEFF}
-@font-face{font-family:Vazirmatn;src:url(a/vazirmatn-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+2000-200B,U+2010-206F}
-:root{color-scheme:light;--ink:#1b1430;--soft:#574f6d;--v:#6b2de8;--vd:#5a20cb;--deep:#160e2b;--deep2:#231840;--edge:#3b2c63;--lilac:#c9b6ff;--bg:#f3effb;--card:#fbf9ff;--tint:#e6dcfa;--line:#d9cef0}
-*{box-sizing:border-box;min-width:0;margin:0}html{background:var(--deep);scroll-behavior:smooth;scroll-padding-top:84px}
-body{background:var(--bg);color:var(--ink);font:17px/1.9 Vazirmatn,Tahoma,sans-serif;overflow-x:clip}
-a{color:inherit;text-decoration:none}img{display:block;max-width:100%;height:auto}ul,ol{list-style:none;padding:0}button{font:inherit;color:inherit}
-:focus-visible{outline:3px solid #a985ff;outline-offset:3px;border-radius:8px}
-.w{width:min(1160px,100% - 40px);margin-inline:auto}
-h1{font-size:clamp(34px,4.4vw,58px);line-height:1.35;font-weight:850;text-wrap:balance}h2{font-size:clamp(26px,2.8vw,36px);line-height:1.45;font-weight:800}h3{font-size:20px;line-height:1.7;font-weight:750}
-.lead{color:var(--soft);max-width:40em;margin-top:6px}.sec{padding-block:88px}.dark{background:var(--deep);color:#fff}.dark .lead{color:#cfc6e4}
-.bar{position:sticky;top:0;z-index:9;background:var(--deep);color:#fff}.bar:before{content:"";position:absolute;inset:auto 0 100%;height:240px;background:inherit}.bar nav{display:flex;align-items:center;gap:4px;min-height:68px}.bar .logo{margin-inline-end:auto;padding:10px 0}.bar .logo img{height:30px;width:auto}
-.bar nav a:not(.logo){padding:7px 16px;border-radius:10px;color:#cfc6e4;font-size:16px;font-weight:550;transition:background .2s,color .2s}.bar nav a:not(.logo):hover{color:#fff;background:var(--deep2)}.bar nav a[aria-current]{color:#fff!important;background:var(--edge)}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:8px 26px;border-radius:14px;background:var(--v);color:#fff;font-weight:700;border:0;cursor:pointer;transition:background .2s}.btn:hover{background:var(--vd)}.btn.line{background:none;box-shadow:inset 0 0 0 1.5px #5b4d80}.btn.line:hover{background:var(--deep2)}.acts{display:flex;flex-wrap:wrap;gap:12px}
-/* photos sit in a frame with stepped corners, like the blocks beside them */
-.photo{padding:6px;background:linear-gradient(200deg,#c9b6ff,#7a45ea);clip-path:polygon(0 16px,8px 16px,8px 8px,16px 8px,16px 0,calc(100% - 16px) 0,calc(100% - 16px) 8px,calc(100% - 8px) 8px,calc(100% - 8px) 16px,100% 16px,100% calc(100% - 16px),calc(100% - 8px) calc(100% - 16px),calc(100% - 8px) calc(100% - 8px),calc(100% - 16px) calc(100% - 8px),calc(100% - 16px) 100%,16px 100%,16px calc(100% - 8px),8px calc(100% - 8px),8px calc(100% - 16px),0 calc(100% - 16px))}.photo img{width:100%;aspect-ratio:4/5;object-fit:cover;clip-path:polygon(0 16px,8px 16px,8px 8px,16px 8px,16px 0,calc(100% - 16px) 0,calc(100% - 16px) 8px,calc(100% - 8px) 8px,calc(100% - 8px) 16px,100% 16px,100% calc(100% - 16px),calc(100% - 8px) calc(100% - 16px),calc(100% - 8px) calc(100% - 8px),calc(100% - 16px) calc(100% - 8px),calc(100% - 16px) 100%,16px 100%,16px calc(100% - 8px),8px calc(100% - 8px),8px calc(100% - 16px),0 calc(100% - 16px))}
-.soc{display:flex;flex-wrap:wrap;gap:8px}.soc a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 15px;border-radius:12px;font-size:15px;font-weight:650;background:var(--tint);transition:background .2s}.soc a:hover{background:#d8c8f8}.soc svg{width:18px;height:18px}.dark .soc a{background:var(--deep2);box-shadow:inset 0 0 0 1.5px var(--edge)}.dark .soc a:hover{background:var(--edge)}.soc a.in,.dark .soc a.in{background:#0a66c2;color:#fff;box-shadow:none}.soc a.in:hover,.dark .soc a.in:hover{background:#084f97}
-/* home */
-.hero{display:flex;flex-direction:column;min-height:min(860px,calc(100svh - 68px));text-align:center;padding-top:clamp(20px,4.5vh,52px)}.hero p{color:#cfc6e4;font-size:clamp(17px,1.5vw,20px);max-width:36em;margin:12px auto 22px}.hero .acts{justify-content:center}
-.stage{position:relative;flex:1;min-height:clamp(330px,46vh,480px);margin-top:8px}.stage>picture img,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%}.live>picture,.live>img{display:none!important}
-.tag{position:absolute;transform:translate(-50%,-100%);padding:3px 16px;border-radius:9px;background:var(--edge);font-weight:700;font-size:17px;white-space:nowrap;border:0;color:#fff;cursor:pointer;z-index:2;min-height:44px;display:flex;align-items:center;gap:8px;transition:background .2s}.tag:hover,.tag[aria-expanded=true]{background:var(--v)}.tag:after{content:"…";line-height:1;padding:0 5px 6px;border-radius:5px;background:#fff;color:var(--vd);font-weight:900}.stage:not(.live) .tag{display:none}
-.talk{position:absolute;z-index:3;top:3%;left:50%;width:min(330px,34%);transform:translateX(-50%);background:#fff;color:var(--ink);border-radius:16px;padding:14px 18px 12px;text-align:right;font-size:16px;line-height:1.8;animation:pop .22s ease-out}.talk[hidden]{display:none}.talk:after{content:"";position:absolute;top:26px;width:16px;height:16px;background:#fff;rotate:45deg}.talk[data-who="0"]:after{right:-6px}.talk[data-who="1"]:after{left:-6px}.talk p{all:unset;display:block}.talk a{display:inline-block;margin-top:4px;color:var(--v);font-weight:700;border-bottom:1px solid;line-height:1.6}@keyframes pop{from{opacity:0;scale:.94}}
-.why{font-size:clamp(20px,2.1vw,27px);line-height:1.85;font-weight:600;max-width:34em;margin-top:10px;text-wrap:pretty}.team{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:34px}.team li{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px 18px 20px;line-height:1.75}.team img{width:62px;height:62px;margin-bottom:8px}.team b{display:block;font-size:18px}.team span{color:var(--soft);font-size:16px}
-.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:36px}.pair article{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:34px 36px;display:flex;flex-direction:column;align-items:flex-start}.pair b{color:var(--v)}.pair p{color:var(--soft);margin-block:18px 20px}.pair .btn{margin-top:auto}.who{display:grid;grid-template-columns:138px 1fr;gap:20px;align-items:center;width:100%}.who h3{font-size:23px}.who .soc{margin-top:12px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:28px}.chips li{display:flex;align-items:center;gap:8px;padding:4px 13px;border-radius:10px;background:var(--tint);font-size:15px;font-weight:600}.chips svg{width:17px;height:17px}
-svg{fill:currentColor}svg.own{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
-.slots{display:flex;flex-wrap:wrap;gap:10px}.slot{width:98px;min-height:98px;padding:14px 4px 9px;border-radius:12px;background:var(--deep2);border:2px solid var(--edge);display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px;color:#e9e2fa;font-size:14px;font-weight:600;line-height:1.5;text-align:center;transition:background .18s,border-color .18s,transform .18s}.slot svg{width:32px;height:32px}
-.path{display:grid;grid-template-columns:repeat(4,1fr);border-top:3px solid var(--v);margin-top:44px}.path li{padding:20px 0 0 28px;position:relative}.path li:before{content:"";position:absolute;top:-10px;right:0;width:17px;height:17px;border-radius:4px;background:var(--v);box-shadow:0 0 0 6px var(--bg)}.path b{color:var(--v)}.path p{color:var(--soft)}
-.end{padding-block:44px;display:grid;grid-template-columns:150px 1fr auto;align-items:center;gap:32px}.end p{color:#cfc6e4}
-footer{border-top:1px solid #33284f;color:#a79dbf;font-size:15px}footer .w{display:flex;flex-wrap:wrap;gap:6px 28px;padding-block:20px}footer a:hover{color:#fff}
-/* cv */
-.top{display:grid;grid-template-columns:1fr clamp(380px,41vw,500px);gap:24px 48px;align-items:end;padding-top:8px}.top>div:first-child{padding-block:36px 52px}.top strong{display:block;color:var(--lilac);font-size:20px;margin-block:2px 10px}.top p{color:#d9d1ea;max-width:36em}.top .soc{margin-block:20px 14px}.face{display:grid;grid-template-columns:54% 46%;align-items:end}.face .photo{margin-bottom:34px}.face .face3d{margin-right:-34%;width:134%;aspect-ratio:12/10;position:relative}
-.face3d{aspect-ratio:9/10;align-self:end}.face3d img,.face3d canvas{display:block;width:100%;height:100%;object-fit:contain}
-.sub{position:sticky;top:68px;z-index:8;background:var(--tint);border-bottom:1px solid var(--line)}.sub .w{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}.sub a{flex:none;padding:10px 14px;font-weight:600;font-size:16px;color:var(--soft);border-bottom:3px solid transparent}.sub a:hover,.sub a.on{color:var(--vd);border-color:var(--v)}
-.cv .sec{padding-block:72px 0;scroll-margin-top:52px}.cv .sec:last-of-type{padding-bottom:84px}
-.sub3{font-size:23px;margin-top:52px}.kit{display:grid;grid-template-columns:1fr 330px;margin-top:20px;background:var(--deep);color:#fff;border-radius:26px;overflow:hidden}.groups{padding:32px 34px;display:grid;align-content:center}.groups .slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.groups .slot{width:auto;font-size:13.5px}.groups h3{font-size:16px;color:var(--lilac);margin-bottom:8px}
-button.slot{cursor:pointer}button.slot:hover{border-color:#8a6fd0;transform:translateY(-2px)}button.slot[aria-pressed=true]{background:var(--v);border-color:#b59bff;color:#fff}
-.say{background:var(--deep2);padding:30px 28px 0;display:flex;flex-direction:column}.say .bubble{background:#fff;color:var(--ink);border-radius:18px 18px 18px 4px;padding:18px 20px;min-height:186px;display:flex;flex-direction:column;align-items:flex-start}.bubble h3{color:var(--vd)}.bubble p{line-height:1.85}.bubble a{margin-top:auto;padding-top:8px;color:var(--v);font-weight:700;border-bottom:1px solid currentColor;line-height:1.6}.say img{width:150px;margin:10px auto 14px 0;align-self:flex-end}
-.jobs{margin-top:18px}.job{display:grid;grid-template-columns:180px 1fr;gap:4px 28px;padding:24px 22px;border-top:1px solid var(--line);scroll-margin-top:150px;transition:background .3s}.job.hit{background:var(--tint);border-radius:16px;border-color:transparent}.job time{color:var(--v);font-weight:650;font-size:16px;line-height:2.1}.job em{font-style:normal;color:var(--soft);display:block}.job li{padding-inline-start:20px;position:relative}.job ul{margin-top:6px}.job li:before{content:"";position:absolute;right:2px;top:.8em;width:8px;height:8px;border-radius:2px;background:#a583f3}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin-top:22px}.cards.six{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 26px;scroll-margin-top:150px;transition:background .3s,border-color .3s}.card.hit{background:var(--tint);border-color:#a583f3}.card small{color:var(--v);font-size:15px;font-weight:650}.card p{color:var(--soft)}.card p a{color:var(--vd);border-bottom:1px solid}
-.since{color:var(--v);font-weight:650}
-.proj{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:24px}.p1{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px 26px;display:flex;flex-direction:column}.p1 header{display:flex;align-items:center;gap:14px;margin-bottom:12px}.p1 header img{width:64px;height:64px;border-radius:16px}.p1 h3{line-height:1.5}.p1 small{display:block;color:var(--v);font-size:14.5px;font-weight:650;line-height:1.6}.p1 p{color:var(--soft);margin-bottom:14px}.p1 footer{all:unset;margin-top:auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.p1 footer span{padding:1px 10px;border-radius:8px;background:var(--tint);font-size:14px;font-weight:600}.p1 footer a{margin-right:auto;color:var(--vd);font-weight:700;border-bottom:1px solid;line-height:1.7}.proj.four{grid-template-columns:repeat(2,1fr)}
-.two{display:grid;grid-template-columns:1.2fr 1fr;gap:56px}.two dl{margin-top:14px}.two dt{color:var(--v);font-weight:650;font-size:16px}.two dd{margin-bottom:14px;font-weight:600}.lang{display:flex;justify-content:space-between;gap:20px;padding-block:10px;border-bottom:1px solid var(--line);font-weight:600}.lang span{color:var(--soft);font-weight:400}.lang:first-of-type{margin-top:10px}
-.next{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-block:34px}
-@media(prefers-reduced-motion:no-preference){.say img,.end img{animation:bob 4s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-6px)}}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
-@media(max-width:900px){.sec{padding-block:60px}.team{grid-template-columns:repeat(2,1fr)}.team li:first-child{grid-column:1/-1}.proj,.proj.four{grid-template-columns:1fr}.top{grid-template-columns:1fr;gap:0}.top .face{order:-1;width:min(100%,430px);margin-inline:auto}.top>div:first-child{padding-block:18px 36px}.pair,.two{grid-template-columns:1fr}.two{gap:44px}.path{grid-template-columns:1fr;border-top:0;border-right:3px solid var(--v);margin-right:8px}.path li{padding:0 26px 28px 0}.path li:before{top:8px;right:-10px}.kit{grid-template-columns:1fr}.groups{grid-template-columns:1fr}.say{position:sticky;bottom:0;display:grid;grid-template-columns:1fr 84px;gap:14px;align-items:end;padding:14px 16px;border-top:1px solid var(--edge)}.say .bubble{min-height:0;padding:12px 16px;font-size:15px}.bubble h3{font-size:17px}.say img{width:84px;margin:0}.cv .sec{padding-block:56px 0}}
-@media(max-width:600px){body{font-size:16px}.sub .w{width:100%;padding-inline:10px;gap:0;justify-content:space-between}.sub a{padding:10px 8px;font-size:14px}.bar nav a:not(.logo){padding:6px 10px;font-size:14px}.bar .logo img{height:26px}.hero{min-height:0}.stage{min-height:420px;flex:none;height:124vw;max-height:520px}.tag{font-size:15px;padding:2px 12px}.talk{width:min(340px,92%);top:auto;bottom:calc(100% - var(--y,38%) + 56px);padding:12px 16px}.talk:after{top:auto;bottom:-6px}.talk[data-who="0"]:after{right:19%}.talk[data-who="1"]:after{left:19%}.who{grid-template-columns:104px 1fr;gap:16px}.who h3{font-size:20px}.soc a{padding:6px 12px;font-size:14px}.team li{padding:14px 14px 16px}.p1{padding:20px 20px}.pair article{padding:26px 22px}.end{grid-template-columns:84px 1fr;gap:18px}.end .btn{grid-column:1/-1}.groups{padding:20px 14px}.groups .slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.slot{width:auto;min-height:88px;font-size:12.5px;padding-top:12px}.slot svg{width:27px;height:27px}.job{grid-template-columns:1fr;padding:20px 12px}.kit{overflow:clip}}
-@media print{@page{size:A4;margin:9mm 11mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{background:#fff;font-size:9.2pt;line-height:1.42;zoom:.9}h3{line-height:1.5!important}.bar,.sub,footer,.say,.next,.noprint,canvas{display:none!important}.w{width:100%}.dark,.kit{background:none;color:var(--ink)}.live>img{display:block!important}html{background:#fff}h2,.sub3{break-after:avoid}.top .face{display:block;order:0;width:92px;margin:0}.photo{padding:2px}.face3d{display:none}.face .photo{margin:0}.soc a,.dark .soc a,.dark .soc a.in{all:unset;font-size:9.5pt}.soc svg{display:none}.top .soc{margin:2px 0 0;gap:2px 16px}.sub3{margin-top:7px;font-size:11pt}#javab .lead{display:none}.proj{grid-template-columns:repeat(3,1fr);gap:5px;margin-top:4px}.proj.four{grid-template-columns:1fr 1fr;gap:5px;margin-top:5px}.p1 header div{flex-wrap:wrap;gap:0 8px!important}#javab .card small{display:none}.p1{padding:6px 12px;border-radius:8px;break-inside:avoid;background:none}.p1 header{margin:0;gap:8px}.p1 header img{width:22px;height:22px;border-radius:5px}.p1 header div{display:flex;gap:10px;align-items:baseline}.p1 small{font-size:8.5pt}.p1 p{margin:0}.p1 footer span{font-size:8.5pt;padding:0;background:none}.top{align-items:start;grid-template-columns:1fr 92px;padding:0 0 8px;border-bottom:2px solid var(--v)}.top>div:first-child{padding:0}.top p,.top strong{color:var(--ink);font-size:10.5pt;margin:0}h1{font-size:21pt}h2{font-size:13.5pt}h3{font-size:11pt}.cv .sec,.cv .sec:last-of-type{padding-block:12px 0}.kit{display:block;border-radius:0;margin-top:2px}.groups{padding:0;gap:3px;grid-template-columns:1fr}.groups .slots{display:flex}.slots{gap:2px 14px}.slot,button.slot[aria-pressed=true]{all:unset;font-weight:600}.slot svg{display:none}.jobs{margin-top:2px}.job,.job.hit{background:none;border-radius:0;border-top:1px solid var(--line);grid-template-columns:120px 1fr;padding:5px 0;break-inside:avoid}.job time{font-size:9.5pt}.job ul{margin:0}.cards{grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}.cards.six{grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:4px}.card,.card.hit{padding:5px 12px;border-radius:8px;background:none;border-color:var(--line);break-inside:avoid}.card small{font-size:9pt}.two{grid-template-columns:1.2fr 1fr;gap:26px}.two dl{margin-top:2px}.two dt{font-size:9.5pt}.two dd{margin:0 0 2px}.lang,.lang:first-of-type{padding:0;margin:0;border:0}.job h3,.job em{display:inline}.job em{margin-inline-start:10px}#more .cards{gap:6px}#more .card{border:0;padding:0;display:flex;gap:10px;align-items:baseline}#more .card small{order:3}}
-"""
-
-JS = """
-{const st=document.querySelector('.stage'),t=st&&st.querySelector('.talk')
-if(t){const tags=[...st.querySelectorAll('.tag')],p=t.querySelector('p'),a=t.querySelector('a')
-const shut=()=>{t.hidden=true;tags.forEach(x=>x.setAttribute('aria-expanded',false))}
-tags.forEach(b=>b.addEventListener('click',()=>{const was=b.getAttribute('aria-expanded')==='true';shut();if(was)return
-b.setAttribute('aria-expanded',true);t.dataset.who=b.dataset.tag;t.style.setProperty('--y',b.style.top||'38%');p.textContent=b.dataset.say;a.href=b.dataset.href;a.textContent='رزومه‌ی '+b.textContent.trim();t.hidden=false;st.dispatchEvent(new CustomEvent('talk',{detail:+b.dataset.tag}))}))
-document.addEventListener('keydown',e=>{if(e.key==='Escape')shut()})}}
-{const kit=document.querySelector('.kit')
-if(kit){const say=JSON.parse(document.getElementById('say').textContent),b=kit.querySelector('.bubble'),h=b.querySelector('h3'),p=b.querySelector('p'),a=b.querySelector('a')
-const pick=(s,mark)=>{const k=s.dataset.k;for(const o of kit.querySelectorAll('.slot'))o.setAttribute('aria-pressed',o===s)
-h.textContent=s.textContent.trim();h.dir=s.dir;p.textContent=say[k]
-const hits=[...document.querySelectorAll('[data-for]')].filter(e=>e.dataset.for.split(' ').includes(k))
-document.querySelectorAll('.hit').forEach(e=>e.classList.remove('hit'));if(mark)hits.forEach(e=>e.classList.add('hit'))
-a.hidden=!hits.length;if(hits.length)a.href='#'+hits[0].id}
-kit.addEventListener('click',e=>{const s=e.target.closest('.slot');if(s)pick(s,true)});pick(kit.querySelector('.slot'),false)
-a.addEventListener('click',()=>pick(kit.querySelector('[aria-pressed=true]'),true))
-const links=[...document.querySelectorAll('.sub a')],io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting)links.forEach(l=>l.classList.toggle('on',l.hash==='#'+e.target.id))},{rootMargin:'-30% 0px -60% 0px'})
-document.querySelectorAll('.cv .sec').forEach(s=>io.observe(s))}}
-"""
-EN = re.compile(r"^[A-Za-z]")
+def pixels(rows: str, **ink) -> str:
+    """A small picture made of blocks: one letter for each block, a dot for none."""
+    rows = rows.split()
+    p = "".join(f'<path fill="{ink[c]}" d="M{x} {y}h1v1h-1z"/>' for y, r in enumerate(rows) for x, c in enumerate(r) if c != ".")
+    return f'<svg viewBox="0 0 {len(rows[0])} {len(rows)}" aria-hidden="true">{p}</svg>'
 
 
+EN = re.compile(r"^[A-Za-z.]")
 # A new address for changed styles and scripts, so nobody sees the new page with the old look.
 VER = hashlib.sha1((CSS + JS).encode() + (OUT / "people.js").read_bytes()).hexdigest()[:8]
+GO = icon("go", "go")
+
+
+def bdi(x: str) -> str:
+    return f'<bdi dir="ltr">{x}</bdi>' if EN.match(x) else x
 
 
 def page(file: str, title: str, desc: str, body: str) -> None:
-    nav = "".join(
-        f'<a href="{h}"{" aria-current=page" if h == file else ""}>{t}</a>'
-        for h, t in (("index.html", "ما"), ("ali.html", "علی"), ("mehrshad.html", "مهرشاد"))
+    pages = (
+        ("index.html", "ما", '<img class="sy" src="a/relay-symbol-white.svg" width="26" height="26" alt="">'),
+        ("ali.html", "علی", '<img class="px" src="a/face-ali.svg" width="26" height="26" alt="">'),
+        ("mehrshad.html", "مهرشاد", '<img class="px" src="a/face-mehrshad.svg" width="26" height="26" alt="">'),
     )
+    nav = "".join(f'<a href="{h}"{" aria-current=page" if h == file else ""}>{i}{t}</a>' for h, t, i in pages)
     (OUT / file).write_text(f"""<!doctype html>
-<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{title}</title><meta name="description" content="{desc}"><meta name="theme-color" content="#160e2b"><link rel="icon" href="a/relay-tile-192.png"><link rel="stylesheet" href="style.css?v={VER}"></head>
-<body><header class="bar"><nav class="w" aria-label="صفحه‌ها"><a class="logo" href="index.html"><img src="a/relay-symbol-white.svg" width="46" height="30" alt="جواب، صفحه‌ی اول"></a>{nav}</nav></header>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{title}</title><meta name="description" content="{desc}"><meta name="theme-color" content="#150d29"><link rel="icon" href="a/relay-tile-192.png"><link rel="stylesheet" href="style.css?v={VER}"></head>
+<body><header class="bar dark"><div class="w"><a class="logo" href="index.html"><img src="a/relay-symbol-white.svg" width="46" height="30" alt="جواب، صفحه‌ی اول"></a><nav class="dock" aria-label="صفحه‌ها">{nav}</nav></div></header>
 {body}
 <footer class="dark"><div class="w"><span>علی حسنی رنجبر و مهرشاد ارشد</span><a href="https://javab.app" dir="ltr">javab.app</a></div></footer><script src="site.js?v={VER}"></script><script src="people.js?v={VER}"></script></body></html>
 """, encoding="utf-8")
-
-
-def slot(key: str, name: str, ico: str, button: bool = False) -> str:
-    d = ' dir="ltr"' if EN.match(name) else ' dir="rtl"'
-    if button:
-        return f'<button type="button" class="slot" data-k="{key}" aria-pressed="false"{d}>{icon(ico)}{name}</button>'
-    return f'<li class="slot"{d}>{icon(ico)}{name}</li>'
-
-
-def chips(*items) -> str:
-    return '<ul class="chips">' + "".join(f"<li>{icon(i)}<bdi dir='ltr'>{n}</bdi></li>" for i, n in items) + "</ul>"
-
-
-ids = iter(range(1, 999))
-
-
-def job(when, title, org, *points, uses="") -> str:
-    pts = f"<ul>{''.join(f'<li>{p}</li>' for p in points)}</ul>" if points else ""
-    return f'<div class="job" id="w{next(ids)}" data-for="{uses}"><time>{when}</time><div><h3>{title}</h3><em>{org}</em>{pts}</div></div>'
-
-
-def card(kind, title, text, uses="") -> str:
-    return f'<article class="card" id="w{next(ids)}" data-for="{uses}"><small>{kind}</small><h3>{title}</h3><p>{text}</p></article>'
 
 
 def repo(name, user="mehrshot") -> str:
     return f"https://github.com/{user}/{name}"
 
 
-def project(name, kind, text, tech, link=None, logo=None) -> str:
-    img = f'<img src="a/{logo}-192.webp" width="192" height="192" alt="لوگوی {name}">' if logo else ""
-    bdi = f'<bdi dir="ltr">{name}</bdi>' if EN.match(name) else name
-    a = f'<a href="{link}" dir="ltr">{"Telegram" if "t.me/" in link else "GitHub"}</a>' if link else ""
-    chip = "".join(f'<span dir="{"ltr" if EN.match(x) else "rtl"}">{x}</span>' for x in tech)
-    return f'<article class="p1"><header>{img}<div><h3>{bdi}</h3><small>{kind}</small></div></header><p>{text}</p><footer>{chip}{a}</footer></article>'
+def contact(who, mail=True) -> str:
+    m, i, g = LINKS[who]
+    e = f'<a class="ib night" href="mailto:{m}" aria-label="ایمیل">{icon("mail")}</a>' if mail else ""
+    return f'<a class="ib in" href="{i}" aria-label="LinkedIn">{icon("linkedin")}</a><a class="ib night" href="{g}" aria-label="GitHub">{icon("github")}</a>{e}'
 
 
-def social(mail, linkedin, github, short=False) -> str:
-    e = "" if short else f'<a href="mailto:{mail}" dir="ltr">{icon("mail")}{mail}</a>'
-    return f'<div class="soc"><a class="in" href="{linkedin}" dir="ltr">{icon("linkedin")}LinkedIn</a><a href="{github}" dir="ltr">{icon("github")}GitHub</a>{e}</div>'
-
-
-def photo(who, name) -> str:
+def photo(who) -> str:
     w, h = {"ali": (304, 380), "mehrshad": (640, 800)}[who]
-    return f'<div class="photo"><img src="a/{who}-photo.webp" width="{w}" height="{h}" alt="عکس {name}"></div>'
+    return f'<div class="photo"><img src="a/{who}-photo.webp" width="{w}" height="{h}" alt="عکس {NAMES[who]}"></div>'
+
+
+def says(*who) -> str:
+    return "data-says='" + json.dumps([SAY[w] for w in who], ensure_ascii=False) + "'"
+
+
+def cv_button(who, cls="", at="") -> str:
+    return f'<a class="btn {cls}" href="{who}.html"{at}><img class="px" src="a/face-{who}.svg" width="28" height="28" alt="">رزومه‌ی {NAMES[who].split()[0]}{GO}</a>'
 
 
 ALI = "notaliranjbar"
+NAMES = {"ali": "علی حسنی رنجبر", "mehrshad": "مهرشاد ارشد"}
 LINKS = {
     "ali": ("ialihranjbar@gmail.com", "https://www.linkedin.com/in/ali-hassani-ranjbar-54a21b337", "https://github.com/notaliranjbar"),
     "mehrshad": ("mehr8493@gmail.com", "https://www.linkedin.com/in/mehrshadarshad", "https://github.com/mehrshot"),
 }
-# What each founder says when their name is tapped on the first page.
+# What each founder says when their name or their character is tapped.
 SAY = {
     "ali": "فارسی، انگلیسی، آلمانی، عربی و یه کم چینی بلدم. ولی بیشتر با JavaScript حرف می‌زنم.",
     "mehrshad": "خوره‌ی اتوماسیونم. هر کاری تکراری بشه، می‌سپرمش به هوش مصنوعی.",
@@ -199,100 +148,170 @@ KIT = [
 ]
 
 
+
+
+def wave(*heights) -> str:
+    return '<span class="wave" aria-hidden="true">' + "".join(f'<i style="--h:{h}"></i>' for h in heights) + "</span>"
+
+
 def javab() -> str:
-    cards = (
-        card("گفت‌وگو", "جواب مشتری", "توی تلگرام، بله و سایت. جایی که جواب رو نمی‌دونه، گفت‌وگو رو می‌ده به خود صاحب کسب‌وکار.", "py fa llm tg redis")
-        + card("پنل", "حساب‌وکتاب", "فروش، هزینه، چک، قسط، انبار و حقوق کارکنان، همه یک‌جا.", "react ts tw pg py")
-        + card("تلفن", "اپراتور تلفنی", "به تماس‌ها جواب می‌ده، قیمت و اطلاعات رو می‌گه و پیغام می‌گیره.", "tel llm")
-        + card("اتصال", "فروشگاه‌ها", "به ووکامرس، باسلام و دیجی‌کالا وصل می‌شه و محصول‌ها رو به ترب می‌ده.", "py fa pg")
-        + card("سرور", "اجرا و به‌روزرسانی", "با یه دستور به‌روز می‌شه و خودش از داده‌ها پشتیبان می‌گیره.", "docker git")
-        + card("طراحی", "اسم، لوگو و شخصیت‌ها", "از نشان جواب تا قیافه‌ی هر ایجنت و حرکتش.", "react tw")
-    )
-    kit = "".join(slot(k, n, i, True) for k, n, i, _ in KIT)
-    say = json.dumps({k: x for k, _, _, x in KIT}, ensure_ascii=False)
-    return f"""<section class="sec" id="javab"><h2>جواب</h2><p class="since">هم‌بنیان‌گذار، از شهریور ۱۴۰۵ تا امروز</p><p class="lead">یه تیم هوش مصنوعی برای کسب‌وکارها. این‌ها رو دوتایی ساختیم:</p>
-<div class="cards six">{cards}</div>
-<h3 class="sub3">با چی ساختیمش؟</h3><p class="lead noprint">روی هر کدوم بزنید تا بگه کجای جوابه.</p>
-<div class="kit"><div class="groups"><div class="slots">{kit}</div></div><div class="say"><div class="bubble" aria-live="polite"><h3></h3><p></p><a href="#javab">کجای جواب؟</a></div><img src="a/javab-assistant-384.webp" width="384" height="384" alt=""></div></div><script type="application/json" id="say">{say}</script></section>"""
+    """Javab in pictures: a small piece of each part, with one line under it."""
+    logos = [("digikala", "دیجی‌کالا"), ("basalam", "باسلام"), ("woocommerce", "ووکامرس"), ("mixin", "میکسین")]
+    net = [f'<img src="a/app-{k}.webp" width="160" height="160" alt="{n}" loading="lazy">' for k, n in logos]
+    me = '<img class="me" src="a/relay-tile-192.png" width="192" height="192" alt="جواب">'
+    tools = "".join(f'<button type="button" aria-pressed="false" aria-label="{n}" data-say="{x}">{icon(i)}</button>' for _, n, i, x in KIT)
+    return f"""<section class="sec" id="javab"><h2>جواب</h2><p class="lead">یه تیم هوش مصنوعی برای کسب‌وکارها. از شهریور ۱۴۰۵ دوتایی می‌سازیمش.</p>
+<div class="bento">
+<article class="t t1"><div class="chat"><div class="hd"><img src="a/admin-192.webp" width="192" height="192" alt="">عینک نور{icon("telegram")}</div>
+<p class="they m" style="--n:0">قیمت این فریم مشکی چنده؟</p><p class="us m" style="--n:1">۲٬۸۵۰٬۰۰۰ تومان. یه دونه مونده؛ براتون ثبت کنم؟</p><p class="they m" style="--n:2">آره، ممنون</p>
+<div class="slip m" style="--n:3"><div><b>سفارش سارا احمدی</b><small>فریم مشکی، مدل ۲۱۴</small></div><i>{icon("ok")}</i></div></div><h3>مشتری می‌پرسه، سفارشش ثبت می‌شه.</h3></article>
+<article class="t t2"><div class="books"><div><div class="voice"><span class="pl">{icon("play")}</span>{wave(30, 55, 85, 45, 70, 100, 60, 35, 75, 50, 90, 65, 40, 80, 55, 30, 60, 45, 25)}<small>۰:۰۴</small></div><q>«اجاره‌ی مغازه رو دادم، ۱۵ میلیون»</q></div>
+<div><ul class="rows"><li>اجاره‌ی مغازه<bdi dir="ltr">−۱۵٬۰۰۰٬۰۰۰</bdi></li><li>فروش فریم ۲۱۴<bdi dir="ltr">+۲٬۸۵۰٬۰۰۰</bdi></li><li>چک شرکت عدسی، فردا<bdi>۴۲٬۰۰۰٬۰۰۰</bdi></li></ul></div></div><h3>صاحب مغازه یه ویس می‌ده، حسابش نوشته می‌شه.</h3></article>
+<article class="t t3"><div class="call"><img src="a/phone-192.webp" width="192" height="192" alt="" loading="lazy"><div><b>اپراتور تلفنی</b><small>در حال صحبت، ۰:۲۴</small></div><span class="end2">{icon("phone")}</span></div>{wave(25, 40, 70, 55, 90, 60, 35, 75, 100, 65, 45, 85, 50, 30, 60, 95, 70, 40, 55, 80, 45, 30, 65, 50, 25)}<h3>تلفن رو هم جواب می‌ده.</h3></article>
+<article class="t t4"><div><span class="day">پنج‌شنبه ۱۰ دی</span><div class="slot2">۱۷:۰۰ مهدی کاظمی</div><div class="slot2 on">۱۸:۰۰ سارا احمدی<i>{icon("ok")}</i></div></div><h3>نوبت می‌ده و یادآوری می‌کنه.</h3></article>
+<article class="t t5"><div class="net">{net[0]}<b></b>{net[1]}<b></b>{me}<b></b>{net[2]}<b></b>{net[3]}</div><h3>به فروشگاه‌های اینترنتی وصله.</h3></article>
+<article class="t t6"><div class="heads">{"".join(f'<img src="a/{a[0]}-192.webp" width="192" height="192" alt="{a[1]}" loading="lazy">' for a in AGENTS)}</div><h3>از کد تا اسم و لوگو و قیافه‌ی ایجنت‌ها، کار خودمونه.</h3></article>
+</div>
+<div class="hot"><h3>با چی ساختیمش؟</h3><div class="inv">{tools}</div><p aria-live="polite"></p></div></section>"""
 
 
-def cv(file, who, name, role, about, projects, work, more, edu, other, desc):
-    nav = [("javab", "جواب"), ("projects", "پروژه‌ها"), ("work", "سابقه")] + ([("more", "فعالیت‌ها")] if more else []) + [("edu", "تحصیلات")]
-    page(file, f"{name}، {role}", desc, f"""<div class="dark"><div class="w top"><div><h1>{name}</h1><strong>{role}</strong><p>{about}</p>{social(*LINKS[who])}<div class="acts noprint"><button class="btn" onclick="print()">ذخیره‌ی رزومه (PDF)</button></div></div>
-<div class="face">{photo(who, name)}<div class="face3d" data-scene="{who}"><img src="a/{who}-3d.png" width="900" height="1000" alt="{name} به شکل شخصیت ماینکرفت"></div></div></div></div>
-<nav class="sub" aria-label="بخش‌های رزومه"><div class="w">{"".join(f'<a href="#{i}"{" class=on" if i == "javab" else ""}>{x}</a>' for i, x in nav)}</div></nav>
+# The three projects that get a look inside. frame: silver, burgundy, black, glacier (phones) or web (a browser window).
+def app(name, kind, text, tech, link, logo, shot, frame, tint, ink="#1b1430") -> dict:
+    return dict(name=name, kind=kind, text=text, tech=tech, link=link, logo=logo, shot=shot, frame=frame, tint=tint, ink=ink)
+
+
+def small(name, kind, text, link, pic) -> dict:
+    return dict(name=name, kind=kind, text=text, link=link, pic=pic)
+
+
+def projects(apps, rest) -> str:
+    def mark(a):
+        if a["logo"].startswith("a/"):
+            return f'<img src="{a["logo"]}" width="192" height="192" alt="">'
+        return f'<span class="ic" style="--pc:{a["tint"]};--pk:{a["ink"]}">{icon(a["logo"])}</span>'
+
+    def one(a):
+        if a["frame"] == "web":
+            view = f'<div class="win"><img src="a/{a["shot"]}.webp" width="1000" height="680" alt="بخشی از سایت {a["name"]}" loading="lazy"></div>'
+        else:
+            view = f'<div class="ph {a["frame"]}"><img src="a/{a["shot"]}.webp" width="603" height="1311" alt="بخشی از محیط {a["name"]} روی آیفون" loading="lazy"></div>'
+        way = "باز کردن" if a["link"] and "t.me/" in a["link"] else '<bdi dir="ltr">GitHub</bdi>'
+        b = f'<a class="btn sm pale" href="{a["link"]}">{way}</a>' if a["link"] else ""
+        tech = "".join(f"<li>{bdi(t)}</li>" for t in a["tech"])
+        return f'<article class="app"><div class="pan" style="--pc:{a["tint"]}">{view}</div><header>{mark(a)}<div><h3>{bdi(a["name"])}</h3><small>{a["kind"]}</small></div>{b}</header><p>{a["text"]}</p><ul class="tech">{tech}</ul></article>'
+
+    def two(r):
+        pic = f'<img src="a/{r["pic"]}.webp" alt="" loading="lazy">' if not r["pic"].startswith("<") else r["pic"]
+        inner = f'<div class="im">{pic}</div><h3>{bdi(r["name"])}{icon("out") if r["link"] else ""}</h3><small>{r["kind"]}</small><p>{r["text"]}</p>'
+        return f'<a class="r" href="{r["link"]}">{inner}</a>' if r["link"] else f'<div class="r">{inner}</div>'
+
+    pick = "".join(f'<button type="button" aria-pressed="false" aria-label="{a["name"]}">{mark(a)}</button>' for a in apps)
+    return f"""<section class="sec" id="projects"><h2>پروژه‌ها</h2><div class="pick">{pick}</div><div class="show">{"".join(map(one, apps))}</div>
+<div class="rest" style="--c:{len(rest)}">{"".join(map(two, rest))}</div></section>"""
+
+
+def cv(who, role, about, apps, rest, life, side, plain, desc):
+    """life: (when, title, place, text), newest first. plain: what only the printed page says in words."""
+    name, other = NAMES[who], "mehrshad" if who == "ali" else "ali"
+    years = "".join(f"<li><time>{w}</time><h3>{t}</h3>{f'<em>{o}</em>' if o else ''}{f'<p>{x}</p>' if x else ''}</li>" for w, t, o, x in life)
+    m, i, g = LINKS[who]
+    paper = f"""<section class="paper"><header><div><h1>{name}</h1><strong>{role}</strong><p>{about}</p><p class="c"><span>{m}</span><span>{i[12:]}</span><span>{g[8:]}</span></p></div>{photo(who)}</header>
+<h2>جواب (javab.app)</h2><p>یه تیم هوش مصنوعی برای کسب‌وکارها که از شهریور ۱۴۰۵ دوتایی ساختیم: جواب مشتری توی پیام‌رسان‌ها و سایت، نوبت‌دهی، اپراتور تلفنی، حسابداری و انبار، و اتصال به فروشگاه‌های اینترنتی. ساخته‌شده با <bdi dir="ltr">Python، FastAPI، PostgreSQL، Redis، React، TypeScript، Docker</bdi>.</p>
+<h2>پروژه‌ها</h2><div class="g o">{"".join(f'<div><h3>{bdi(a["name"])}</h3><small>{a["kind"]}، {"، ".join(bdi(t) for t in a["tech"])}</small><p>{a["text"]}</p></div>' for a in apps)}</div><div class="g" style="margin-top:5px">{"".join(f'<div><h3>{bdi(r["name"])}</h3><small>{r["kind"]}</small><p>{r["text"]}</p></div>' for r in rest)}</div>
+<h2>سابقه و تحصیلات</h2>{"".join(f'<div class="j"><time>{w}</time><div><h3>{t}</h3>{f"، {o}" if o else ""}{f"<p>{x}</p>" if x else ""}</div></div>' for w, t, o, x in life)}{plain}</section>"""
+    page(f"{who}.html", f"{name}، {role}", desc, f"""<div class="dark"><div class="w top"><div><h1>{name}</h1><strong>{role}</strong><p class="ab">{about}</p><div class="ibs">{contact(who)}<button class="btn pale" onclick="print()">رزومه (PDF)</button></div></div>
+<div class="face" {says(who)}>{photo(who)}<div class="face3d" data-scene="{who}"><img src="a/{who}-3d.png" width="900" height="1000" alt="{name} به شکل شخصیت ماینکرفت"></div><div class="talk" aria-live="polite" hidden><p></p></div></div></div></div>
 <main class="w cv">{javab()}
-<section class="sec" id="projects"><h2>پروژه‌ها</h2>{projects}</section>
-<section class="sec" id="work"><h2>سابقه</h2><div class="jobs">{work}</div></section>
-{f'<section class="sec" id="more"><h2>فعالیت‌ها</h2><div class="cards">{more}</div></section>' if more else ""}
-<section class="sec" id="edu">{edu}</section></main>
-<div class="dark next-wrap noprint"><div class="w next"><h2>{other[1]}</h2><a class="btn" href="{other[0]}">دیدن رزومه</a></div></div>""")
+{projects(apps, rest)}
+<section class="sec" id="work"><h2>سابقه</h2><div class="life"><ol class="tl"><span class="man" style="background-image:url(a/climb-{who}.png)" aria-hidden="true"></span>{years}</ol><aside class="side">{side}</aside></div></section></main>
+<div class="dark next"><div class="w end"><img class="px" src="a/face-{other}.svg" width="64" height="64" alt=""><h2>{NAMES[other]}، هم‌بنیان‌گذار جواب</h2><a class="btn" href="{other}.html">رزومه{GO}</a></div></div>
+{paper}""")
 
 
+# key, name, one line, what it can do, where it works
 AGENTS = [
-    ("admin", "ادمین", "جواب مشتری رو می‌ده و سفارش می‌گیره."),
-    ("secretary", "منشی", "نوبت می‌ده و یادآوری می‌کنه."),
-    ("phone", "اپراتور تلفنی", "تلفن رو جواب می‌ده و پیغام می‌گیره."),
-    ("accountant", "حسابدار", "فروش، هزینه، چک و انبار رو نگه می‌داره."),
-    ("marketer", "بازاریاب", "به مشتری‌های قدیمی پیام می‌ده."),
+    ("admin", "ادمین", "جواب مشتری رو می‌ده و سفارش می‌گیره.", [
+        ("chat", "به پیام مشتری جواب می‌ده"), ("cart", "سفارش رو می‌گیره و ثبت می‌کنه"), ("pen", "متن پست و استوری رو می‌نویسه"), ("hand", "هرجا جواب رو ندونه، گفت‌وگو رو می‌ده به خود صاحب مغازه")],
+        "واتساپ، تلگرام، بله، سایت و لینک بیو"),
+    ("secretary", "منشی", "نوبت‌ها رو می‌چینه و حواسش به وقت‌ها هست.", [
+        ("cal", "نوبت می‌ده و بیعانه می‌گیره"), ("bell", "قبل از هر نوبت یادآوری می‌کنه"), ("move", "نوبت رو جابه‌جا یا لغو می‌کنه"), ("sun", "هر صبح خلاصه‌ی روز رو می‌فرسته")],
+        "واتساپ، تلگرام، بله و لینک رزرو"),
+    ("phone", "اپراتور تلفنی", "گوشی رو برمی‌داره و جواب می‌ده.", [
+        ("tag2", "قیمت و موجودی رو می‌گه"), ("clock", "وقت خالی و وضعیت سفارش رو می‌گه"), ("note", "پیغام می‌گیره و می‌رسونه به صاحب کار")],
+        "خط تلفن اینترنتی"),
+    ("accountant", "حسابدار", "حساب مغازه رو نگه می‌داره.", [
+        ("mic", "خرج و فروش رو از پیام یا ویس ثبت می‌کنه"), ("bill", "فاکتور می‌زنه"), ("ledger", "چک، طلب و بدهی رو نگه می‌داره"), ("chart", "سود و زیان رو درمیاره"), ("box", "موجودی انبار رو نگه می‌داره")],
+        "تلگرام و بله، و پنل جواب"),
+    ("marketer", "بازاریاب", "به مشتری‌های قدیمی پیام می‌ده.", [
+        ("pen", "متن تبلیغ رو می‌نویسه"), ("send", "برای هر نفر با اسم خودش می‌فرسته"), ("chat", "گفت‌وگو رو تا سفارش ادامه می‌ده"), ("stop", "فقط ۹ صبح تا ۹ شب می‌فرسته؛ با «لغو» هم قطع می‌شه")],
+        "پیامک و بله"),
 ]
 
 
-def tag(i, who, name) -> str:
-    return f'<button type="button" class="tag" data-tag="{i}" data-href="{who}.html" data-say="{SAY[who]}" aria-expanded="false">{name}</button>'
+def agent_sheet() -> str:
+    one = "".join(
+        f'<section class="who" data-a="{k}" hidden><header><img src="a/{k}-192.webp" width="192" height="192" alt=""><div><h2>{n}</h2><p>{x}</p></div></header>'
+        f'<ul>{"".join(f"<li>{icon(i)}{t}</li>" for i, t in can)}</ul><p class="where"><b>کجا کار می‌کنه؟</b> {where}</p></section>' for k, n, x, can, where in AGENTS)
+    swap = "".join(f'<button type="button" data-a="{a[0]}" aria-label="{a[1]}"><img src="a/{a[0]}-192.webp" width="192" height="192" alt=""></button>' for a in AGENTS)
+    return f'<dialog class="sheet" aria-label="کارهای هر ایجنت"><button type="button" class="x" aria-label="بستن">{icon("x")}</button>{one}<div class="swap">{swap}</div></dialog>'
 
 
-def founder(who, name, role, text, *tech) -> str:
-    return f'<article><div class="who">{photo(who, name)}<div><h3>{name}</h3><b>{role}</b>{social(*LINKS[who], short=True)}</div></div><p>{text}</p>{chips(*tech)}<a class="btn" href="{who}.html">رزومه‌ی {name.split()[0]}</a></article>'
+def tag(i, who) -> str:
+    return f'<button type="button" class="tag" data-tag="{i}" data-at="{i}" aria-expanded="false">{NAMES[who].split()[0]}</button>'
+
+
+def founder(who, role, study) -> str:
+    return f'<article class="f"><a class="pic" href="{who}.html" tabindex="-1" aria-hidden="true">{photo(who)}</a><div><h3><a href="{who}.html">{NAMES[who]}</a></h3><p><b>{role}</b>{study}</p><div class="ibs">{contact(who, mail=False)}</div></div></article>'
 
 
 page("index.html", "علی و مهرشاد، هم‌بنیان‌گذاران جواب", "علی حسنی رنجبر و مهرشاد ارشد، هم‌بنیان‌گذاران جواب، یک تیم هوش مصنوعی برای کسب‌وکارها. معرفی، پروژه‌ها و رزومه‌ی هر دو.", f"""<div class="dark hero"><div class="w"><h1>علی و مهرشاد، هم‌بنیان‌گذاران جواب</h1>
-<p>جواب یه تیم هوش مصنوعی برای کسب‌وکارهاست؛ چند تا ایجنت هماهنگ که ۲۴ ساعته و سریع کارها رو انجام می‌دن.</p>
-<div class="acts"><a class="btn" href="ali.html">رزومه‌ی علی</a><a class="btn" href="mehrshad.html">رزومه‌ی مهرشاد</a></div></div>
-<div class="stage" data-scene="both"><picture><source media="(max-width:900px)" srcset="a/both-m.png"><img src="a/both.png" width="1600" height="640" alt="علی و مهرشاد به شکل شخصیت‌های ماینکرفت، دو طرف نشان جواب که از بلوک ساخته شده"></picture>{tag(0, "ali", "علی")}{tag(1, "mehrshad", "مهرشاد")}<div class="talk" aria-live="polite" hidden><p></p><a href="ali.html"></a></div></div></div>
-<main><section class="w sec"><h2>چرا جواب رو ساختیم؟</h2><p class="why">چون می‌خواستیم هوش مصنوعی به کسب‌وکارهای سنتی ایران هم برسه؛ به مغازه‌ای که هنوز حسابش توی دفتره و صاحبش خودش جواب همه رو می‌ده.</p>
-<ul class="team">{"".join(f'<li><img src="a/{i}-192.webp" width="192" height="192" alt="" loading="lazy"><b>{n}</b><span>{x}</span></li>' for i, n, x in AGENTS)}</ul></section>
-<section class="w sec" style="padding-top:0"><h2>ما دو نفر</h2><div class="pair">
-{founder("ali", "علی حسنی رنجبر", "برنامه‌نویس فول‌استک", "علوم کامپیوتر امیرکبیر می‌خونم. از سایت و اپ موبایل شروع کردم و الان جواب رو می‌سازم.", ("react", "React"), ("javascript", "JavaScript"), ("nodedotjs", "Node.js"), ("react", "React Native"))}
-{founder("mehrshad", "مهرشاد ارشد", "برنامه‌نویس", "برق شریف می‌خونم. برای کارهای تکراری خودم ربات می‌ساختم، حالا برای کسب‌وکارها می‌سازم.", ("python", "Python"), ("cplusplus", "C++"), ("javascript", "JavaScript"), ("matlab", "MATLAB"))}</div></section>
-<section class="w sec" style="padding-top:0"><h2>از اولین خط کد تا امروز</h2>
-<ol class="path"><li><b>آخر شهریور ۱۴۰۵</b><h3>شروع</h3><p>اولین خط کد، و بعدش جواب به مشتری توی تلگرام و بله</p></li><li><b>آبان</b><h3>منشی و حسابدار</h3><p>نوبت‌دهی، ثبت فروش، هزینه و چک</p></li><li><b>آذر</b><h3>روی سرور</h3><p>جواب رفت روی اینترنت و به فروشگاه‌های اینترنتی وصل شد</p></li><li><b>دی</b><h3>پنج ایجنت</h3><p>تیم کامل شد، با سایت تازه</p></li></ol></section></main>
-<section class="dark"><div class="w end"><img src="a/javab-assistant-384.webp" width="384" height="384" alt=""><div><h2>خود جواب رو ببینید</h2><p dir="ltr" style="text-align:right">javab.app</p></div><a class="btn" href="https://javab.app">رفتن به سایت جواب</a></div></section>""")
+<p>جواب یه تیم هوش مصنوعی برای کسب‌وکارهاست؛ چند تا ایجنت هماهنگ که ۲۴ ساعته و سریع کارها رو انجام می‌دن.</p></div>
+<div class="stage" data-scene="both" {says("ali", "mehrshad")}><picture><source media="(max-width:760px)" srcset="a/both-m.png"><img src="a/both.png" width="1600" height="640" alt="علی و مهرشاد به شکل شخصیت‌های ماینکرفت، دو طرف نشان جواب که از بلوک ساخته شده"></picture>{tag(0, "ali")}{tag(1, "mehrshad")}{cv_button("ali", "pale", ' data-at="0"')}{cv_button("mehrshad", "pale", ' data-at="1"')}<div class="talk" aria-live="polite" hidden><p></p></div></div></div>
+<main><section class="w sec duo" aria-label="بنیان‌گذاران">{founder("ali", "برنامه‌نویس فول‌استک", "علوم کامپیوتر امیرکبیر")}{founder("mehrshad", "برنامه‌نویس", "مهندسی برق شریف")}</section>
+<section class="w sec" style="padding-bottom:72px"><div class="why"><h2>چرا جواب رو ساختیم؟</h2><p>چون می‌خواستیم هوش مصنوعی به کسب‌وکارهای سنتی ایران هم برسه؛ به مغازه‌ای که هنوز حسابش توی دفتره و صاحبش خودش جواب همه رو می‌ده.</p></div>
+<p class="hint">روی هر ایجنت بزنید تا کارهاش رو ببینید.</p><ul class="team">{"".join(f'<li><button type="button" class="ag" data-a="{a[0]}" aria-haspopup="dialog"><img src="a/{a[0]}-192.webp" width="192" height="192" alt="">{a[1]}</button></li>' for a in AGENTS)}</ul></section></main>
+<section class="dark"><div class="w end"><img src="a/javab-assistant-384.webp" width="384" height="384" alt=""><h2>خود جواب رو ببینید</h2><a class="btn" href="https://javab.app"><bdi dir="ltr">javab.app</bdi>{GO}</a></div></section>{agent_sheet()}""")
 
-cv("ali.html", "ali", "علی حسنی رنجبر", "هم‌بنیان‌گذار جواب و برنامه‌نویس فول‌استک",
+FILTER = '<svg viewBox="0 0 320 200" style="height:100%;shape-rendering:auto" aria-hidden="true"><path d="M0 34h320M0 74h320M0 115h320M0 156h320M40 0v200M100 0v200M160 0v200M220 0v200M280 0v200" stroke="#3b2c63" fill="none"/><path d="M0 34.3 2 34.3 4 34.3 6 34.4 8 34.4 10 34.4 12 34.4 14 34.4 16 34.5 18 34.5 20 34.5 22 34.6 24 34.6 26 34.6 28 34.7 30 34.7 32 34.8 34 34.8 36 34.8 38 34.9 40 35.0 42 35.0 44 35.1 46 35.1 48 35.2 50 35.3 52 35.4 54 35.5 56 35.5 58 35.6 60 35.7 62 35.9 64 36.0 66 36.1 68 36.2 70 36.4 72 36.5 74 36.7 76 36.9 78 37.1 80 37.3 82 37.5 84 37.7 86 37.9 88 38.2 90 38.5 92 38.8 94 39.1 96 39.5 98 39.9 100 40.3 102 40.7 104 41.2 106 41.7 108 42.3 110 42.9 112 43.6 114 44.3 116 45.1 118 46.0 120 46.9 122 48.0 124 49.1 126 50.3 128 51.7 130 53.2 132 54.9 134 56.8 136 58.9 138 61.3 140 63.9 142 67.0 144 70.5 146 74.7 148 79.7 150 85.8 152 93.7 154 104.7 156 122.7 158 156.4 160 133.7 162 110.2 164 97.3 166 88.5 168 81.8 170 76.4 172 72.0 174 68.2 176 65.0 178 62.2 180 59.7 182 57.5 184 55.6 186 53.8 188 52.3 190 50.8 192 49.5 194 48.4 196 47.3 198 46.3 200 45.4 202 44.6 204 43.9 206 43.2 208 42.5 210 41.9 212 41.4 214 40.9 216 40.5 218 40.0 220 39.6 222 39.3 224 38.9 226 38.6 228 38.3 230 38.0 232 37.8 234 37.6 236 37.3 238 37.1 240 36.9 242 36.8 244 36.6 246 36.4 248 36.3 250 36.1 252 36.0 254 35.9 256 35.8 258 35.7 260 35.6 262 35.5 264 35.4 266 35.3 268 35.2 270 35.2 272 35.1 274 35.0 276 35.0 278 34.9 280 34.9 282 34.8 284 34.8 286 34.7 288 34.7 290 34.6 292 34.6 294 34.6 296 34.5 298 34.5 300 34.5 302 34.5 304 34.4 306 34.4 308 34.4 310 34.4 312 34.3 314 34.3 316 34.3 318 34.3 320 34.3" fill="none" stroke="#c9b6ff" stroke-width="4" stroke-linejoin="round"/></svg>'  # its notch: 19.49 kHz, 36 dB
+NOTE = pixels("....VVVVV ....VVVVV ....V...V ....V...V ....V...V ....V...V .LLLV.LLL LLLLVLLLL LLLL.LLLL .LL...LL.", V="#c9b6ff", L="#8148f4")
+BASE = pixels(".LLLLLLL. LLLLLLLLL VLLLLLLLV VVVVVVVVV DVVVVVVGV LLLLLLLLL VVVVVVVVV DVVVVVVGV LLLLLLLLL VVVVVVVVV .VVVVVVV.", L="#c9b6ff", V="#8148f4", D="#6426df", G="#ffffff")
+BLOOM = pixels("...LL.LL... ..LLLLLLL.. .LLVLLLVLL. .LLLVWVLLL. ..LLWWWLL.. .LLLVWVLLL. .LLVLLLVLL. ..LLLGLLL.. ...LLGLL... .....G..... ...GGG..... .....GGG... .....G.....", L="#c9b6ff", V="#8148f4", W="#ffffff", G="#4fae7b")
+
+cv("ali", "هم‌بنیان‌گذار جواب و برنامه‌نویس فول‌استک",
    "علوم کامپیوتر امیرکبیر می‌خونم. برای اینکه بفهمم محصول‌های بزرگ چطور کار می‌کنن، از چندتاشون یه نسخه‌ی کوچیک ساختم: فروشگاه، صرافی، پخش موسیقی. الان جواب رو می‌سازم.",
-   '<div class="proj">'
-   + project("NearMe", "اپ موبایل", "جاهای نزدیکت رو روی نقشه نشون می‌ده، با جست‌وجو و فیلتر.", ["React Native", "Expo"], repo("NearMe-application", ALI))
-   + project("Alikala", "فروشگاه اینترنتی", "یه دیجی‌کالای کوچیک، با دسته‌بندی، سبد خرید و سفارش.", ["React", "JavaScript"], repo("Alikala-shop", ALI))
-   + project("ALITEX", "صرافی", "قیمت لحظه‌ای ارزها، با خرید و فروش آزمایشی.", ["React", "JavaScript"], repo("ALITEX-exchange", ALI))
-   + project("پخش آنلاین موسیقی", "پروژه‌ی دانشگاه", "شبیه Spotify، با کاربر عادی و ویژه و لیست پخش.", ["Java"], repo("AUT-spotify-project", ALI))
-   + project("پایگاه داده‌ی کوچک", "پروژه‌ی دانشگاه", "داده رو ذخیره می‌کنه و درستیش رو می‌سنجه، بدون هیچ کتابخونه‌ی آماده.", ["Java"], repo("AUT-norooz-project", ALI))
-   + project("پیستل", "سایت برند", "طراحی و ساخت سایت یه برند.", ["طراحی", "وب"]) + "</div>",
-   job("از ۱۴۰۴", "توسعه‌دهنده‌ی وب و صفحه‌آرا", "مجله‌ی حلقه، دانشگاه امیرکبیر", "سایت مجله رو با React ساختم؛ مطلب‌های علمی از همون‌جا فرستاده و مدیریت می‌شن.")
-   + job("۱۴۰۲ تا ۱۴۰۳", "عضو تیم برنامه‌نویسی", "سازگار، برنامه‌ی حسابداری", 'خطاهای برنامه‌ی ویندوزی رو پیدا و درست می‌کردم، با <bdi dir="ltr">.NET</bdi>.')
-   + job("هم‌زمان با تحصیل", "دستیار آموزشی", "دانشگاه صنعتی امیرکبیر", "برنامه‌نویسی پیشرفته با استاد قطاری، و آنالیز ریاضی با استاد شمسی")
-   + job("۱۴۰۳ تا ۱۴۰۴", "معلم خصوصی فیزیک", "دبیرستان نمونه دولتی جلال آل احمد"),
-   card("دارای گواهی", "اکو", "دستیار اجرایی دبیر جوانان") + card("دارای گواهی", "انجمن صلح غرب آسیا", "عضو"),
-   """<div class="two"><div><h2>تحصیلات</h2><dl><dt>از ۱۴۰۲</dt><dd>کارشناسی علوم کامپیوتر، دانشگاه صنعتی امیرکبیر</dd><dt>۱۳۹۹ تا ۱۴۰۲</dt><dd>دیپلم ریاضی فیزیک، علامه حلی ۳</dd><dt>کنکور ریاضی</dt><dd>رتبه‌ی ۸۹۲ کشوری</dd></dl></div>
-<div><h2>زبان‌ها</h2><p class="lang">فارسی<span>زبان مادری</span></p><p class="lang">انگلیسی<span>روان</span></p><p class="lang">آلمانی<span>روان</span></p><p class="lang">عربی<span>روان</span></p><p class="lang">چینی<span>B1</span></p></div></div>""",
-   ("mehrshad.html", "مهرشاد ارشد، هم‌بنیان‌گذار جواب"), "رزومه‌ی علی حسنی رنجبر، هم‌بنیان‌گذار جواب و برنامه‌نویس فول‌استک.")
+   [app("NearMe", "اپ موبایل", "دستت رو هر جای نقشه بذاری، نزدیک‌ترین کافه، پارک یا پارکینگ رو نشونت می‌ده.", ["React Native", "Expo"], repo("NearMe-application", ALI), "a/nearme-192.webp", "nearme-screen", "glacier", "#cfe3f1"),
+    app("Alikala", "فروشگاه اینترنتی", "یه فروشگاه کامل، از ویترین و دسته‌بندی تا سبد خرید و ثبت سفارش.", ["React", "JavaScript"], repo("Alikala-shop", ALI), "bag", "alikala-screen", "web", "#ffdcc4", "#9a4a12"),
+    app("ALITEX", "صرافی ارز دیجیتال", "قیمت‌ها رو از بازار واقعی می‌گیره؛ خرید، فروش و تبدیلش با پول آزمایشیه.", ["React", "JavaScript"], repo("ALITEX-exchange", ALI), "coin", "alitex-screen", "web", "#c5ecdb", "#0c6b48")],
+   [small("پخش آنلاین موسیقی", "پروژه‌ی دانشگاه، Java", "منطق پشت یه Spotify: دنبال‌کردن، لیست پخش، و فرق کاربر عادی با ویژه.", repo("AUT-spotify-project", ALI), NOTE),
+    small("پایگاه داده", "پروژه‌ی دانشگاه، Java", "از صفر، بدون کتابخونه‌ی آماده. هر داده اول سنجیده می‌شه، بعد ذخیره.", repo("AUT-norooz-project", ALI), BASE),
+    small("پیستل", "سایت برند", "سایت یه برند، که هم طراحیش با من بود هم ساختش.", None, BLOOM)],
+   [("از شهریور ۱۴۰۵", "هم‌بنیان‌گذار جواب", "", ""),
+    ("از ۱۴۰۴", "توسعه‌دهنده‌ی وب و صفحه‌آرا", "مجله‌ی حلقه، دانشگاه امیرکبیر", "سایت مجله رو با React ساختم؛ مطلب‌های علمی از همون‌جا فرستاده و مدیریت می‌شن."),
+    ("۱۴۰۳ تا ۱۴۰۴", "معلم خصوصی فیزیک", "دبیرستان نمونه دولتی جلال آل احمد", ""),
+    ("۱۴۰۲ تا ۱۴۰۳", "عضو تیم برنامه‌نویسی", "سازگار، برنامه‌ی حسابداری", 'با <bdi dir="ltr">.NET</bdi> خطاهای برنامه‌ی ویندوزی رو پیدا و درست می‌کردم.'),
+    ("از ۱۴۰۲", "کارشناسی علوم کامپیوتر", "دانشگاه صنعتی امیرکبیر", "دستیار آموزشی برنامه‌نویسی پیشرفته با استاد قطاری، و آنالیز ریاضی با استاد شمسی"),
+    ("۱۳۹۹ تا ۱۴۰۲", "دیپلم ریاضی فیزیک", "علامه حلی ۳", "رتبه‌ی ۸۹۲ کشوری کنکور ریاضی")],
+   """<h2>زبان‌ها</h2><ul class="hi"><li><b>سلام</b><small>فارسی، زبان مادری</small></li><li><b dir="ltr" lang="en">Hello</b><small>انگلیسی، روان</small></li><li><b dir="ltr" lang="de">Hallo</b><small>آلمانی، روان</small></li><li><b lang="ar">مرحبا</b><small>عربی، روان</small></li><li><b dir="ltr" lang="zh">你好</b><small>چینی، B1</small></li></ul>
+<h2>فعالیت‌ها</h2><ul class="act"><li>اکو<small>دستیار اجرایی دبیر جوانان، دارای گواهی</small></li><li>انجمن صلح غرب آسیا<small>عضو، دارای گواهی</small></li></ul>""",
+   "<h2>زبان‌ها و فعالیت‌ها</h2><p>فارسی (زبان مادری)، انگلیسی، آلمانی و عربی (روان)، چینی (B1). دستیار اجرایی دبیر جوانان اکو، و عضو انجمن صلح غرب آسیا؛ هر دو با گواهی.</p>",
+   "رزومه‌ی علی حسنی رنجبر، هم‌بنیان‌گذار جواب و برنامه‌نویس فول‌استک.")
 
-cv("mehrshad.html", "mehrshad", "مهرشاد ارشد", "هم‌بنیان‌گذار جواب و برنامه‌نویس",
+cv("mehrshad", "هم‌بنیان‌گذار جواب و برنامه‌نویس",
    "برق شریف می‌خونم. رزرو غذای دانشگاه، ددلاین‌ها، قطعی برق خونه: هر کاری که هی تکرار می‌شد رو دادم دست یه ربات. جواب همین کار رو برای کسب‌وکارها می‌کنه.",
-   '<div class="proj">'
-   + project("سمادیار", "ربات رزرو غذای شریف", "غذای دانشگاه رو خودش رزرو می‌کنه. باز شدن رزرو رو خبر می‌ده، با سلیقه و اعتبار هر نفر غذا انتخاب می‌کنه و از انتخاب‌های قبلیش یاد می‌گیره. همه‌ش توی یه مینی‌اپ یوزرفرندلی تلگرام.", ["JavaScript", "Telegram Mini App"], "https://t.me/SamadyarBot", "samadyar")
-   + project("CW Autopilot", "دستیار درس‌های شریف", "فایل، تکلیف و نمره‌ی جدید رو خبر می‌ده، ددلاین‌ها رو یادآوری می‌کنه و تمرین رو از خود تلگرام تحویل می‌ده. برنامه‌ی هفتگی، امتحان‌ها و کارنامه هم توی مینی‌اپشه، که کسی مجبور نباشه با UI سایت دانشگاه سروکله بزنه.", ["Python", "JavaScript"], "https://t.me/CW_AutopilotBot", "cw-autopilot")
-   + project("پاورچی", "ربات قطعی برق", "هر نیم ساعت برنامه‌ی خاموشی رو از «برق من» می‌گیره، ۶۰ و ۱۵ دقیقه قبلش توی گروه خانواده خبر می‌ده و قبل از رفتن برق، کامپیوتر رو خاموش می‌کنه که آسیب نبینه.", ["Python", "Telegram Bot API"], None, "powerchi")
-   + '</div><div class="proj four">'
-   + project("MorghSpicy", "شبیه‌ساز مدار، گروه سه‌نفره", "یه LTspice کوچیک که از صفر نوشتیم. مدار رو روی صفحه می‌کشی، معادله‌هاش رو حل می‌کنه و شکل موج رو نشون می‌ده.", ["C++", "SDL3"], repo("MorghSpicy"), "morghspicy")
-   + project("پلیس، لای آژیر", "پردازش سیگنال", "صدای یه پلیس لای آژیر گم شده بود. فرکانس‌هاشون رو از هم جدا کردم تا حرفش فهمیده بشه.", ["MATLAB"], repo("voice-siren-separation-fft"))
-   + project("تقویت‌کننده‌ی صدا", "طراحی مدار", "از صفر با ترانزیستور طراحیش کردم. اعوجاجش توی شبیه‌سازی ۰٫۰۰۷۴ درصد شد.", ["LTspice"], repo("Discrete-Audio-Amplifier"))
-   + project("فیلتر فعال ۲۰ کیلوهرتز", "طراحی مدار، دونفره", "خطاش توی شبیه‌سازی کمتر از ۳ درصد شد.", ["LTspice", "Simulink"], repo("Analog-Filter-Design-and-ANC")) + "</div>",
-   job("از شهریور ۱۴۰۵", "کارآموز پژوهشی", "آزمایشگاه دکتر آرش امینی، دانشگاه صنعتی شریف", "پردازش سیگنال و هوش مصنوعی؛ فعلاً دارم بهینه‌سازی محدب، یادگیری ماشین و یادگیری عمیق می‌خونم.")
-   + job("از بهمن ۱۴۰۴", "دستیار آموزشی مدار و الکترونیک", "دانشگاه صنعتی شریف، دکتر فاطمی‌زاده و دکتر رجائیان", "کمک به گروه‌ها توی آزمایشگاه، و ساخت یه آزمایش مجازی برای کلاس‌های آنلاین"),
-   "",
-   """<div class="two"><div><h2>تحصیلات</h2><dl><dt>۱۴۰۳ تا ۱۴۰۷ (پیش‌بینی)</dt><dd>کارشناسی مهندسی برق، دانشگاه صنعتی شریف</dd><dt>معدل</dt><dd>۱۷٫۵۰ از ۲۰، و ۱۸٫۸۱ در درس‌های برق</dd><dt>کنکور ۱۴۰۳</dt><dd>رتبه‌ی ۲۹۵ کشوری ریاضی و فیزیک</dd></dl></div>
-<div><h2>زبان‌ها</h2><p class="lang">فارسی<span>زبان مادری</span></p><p class="lang">انگلیسی<span>روان</span></p></div></div>""",
-   ("ali.html", "علی حسنی رنجبر، هم‌بنیان‌گذار جواب"), "رزومه‌ی مهرشاد ارشد، هم‌بنیان‌گذار جواب و برنامه‌نویس.")
+   [app("سمادیار", "ربات رزرو غذای شریف", "غذای دانشگاه رو خودش رزرو می‌کنه. باز شدن رزرو رو خبر می‌ده، با سلیقه و اعتبار هر نفر غذا انتخاب می‌کنه و از انتخاب‌های قبلیش یاد می‌گیره. همه‌ش توی یه مینی‌اپ یوزرفرندلی تلگرام.", ["JavaScript", "Telegram Mini App"], "https://t.me/SamadyarBot", "a/samadyar-192.webp", "samadyar-screen", "silver", "#cfe0ff"),
+    app("CW Autopilot", "دستیار درس‌های شریف", "فایل، تکلیف و نمره‌ی جدید رو خبر می‌ده، ددلاین‌ها رو یادآوری می‌کنه و تمرین رو از خود تلگرام تحویل می‌ده. برنامه‌ی هفتگی، امتحان‌ها و کارنامه هم توی مینی‌اپشه، که کسی مجبور نباشه با UI سایت دانشگاه سروکله بزنه.", ["Python", "JavaScript"], "https://t.me/CW_AutopilotBot", "a/cw-autopilot-192.webp", "cw-autopilot-screen", "burgundy", "#fbd9d0"),
+    app("پاورچی", "ربات قطعی برق", "هر نیم ساعت برنامه‌ی خاموشی رو از «برق من» می‌گیره، ۶۰ و ۱۵ دقیقه قبلش توی گروه خانواده خبر می‌ده و قبل از رفتن برق، کامپیوتر رو خاموش می‌کنه که آسیب نبینه.", ["Python", "Telegram Bot API"], None, "a/powerchi-192.webp", "powerchi-screen", "black", "#ffe3a3")],
+   [small("MorghSpicy", "شبیه‌ساز مدار با C++، گروه سه‌نفره", "موتور حلش رو از صفر نوشتیم. مدار رو می‌کشی، شکل موجش رو تحویل می‌گیری.", repo("MorghSpicy"), "ms-plot"),
+    small("صدای زیر آژیر", "پردازش سیگنال با MATLAB", "حرف یه پلیس زیر آژیر گم شده بود. آژیر رو توی طیفش پیدا کردم و کشیدم بیرون.", repo("voice-siren-separation-fft"), "siren"),
+    small("تقویت‌کننده‌ی صدا", "طراحی مدار با LTspice", "بیست ترانزیستور، بدون آی‌سی. اعوجاجش توی شبیه‌سازی ده برابر کمتر از حد مجاز شد.", repo("Discrete-Audio-Amplifier"), "amp-schematic"),
+    small("فیلتر فعال ۲۰ کیلوهرتز", "طراحی مدار، دونفره", "از معادله تا مدار، با دست حساب شد. فرکانسش توی شبیه‌سازی کمتر از ۳ درصد خطا داشت.", repo("Analog-Filter-Design-and-ANC"), FILTER)],
+   [("از شهریور ۱۴۰۵", "هم‌بنیان‌گذار جواب", "", ""),
+    ("از شهریور ۱۴۰۵", "کارآموز پژوهشی", "آزمایشگاه دکتر آرش امینی، دانشگاه صنعتی شریف", "پردازش سیگنال و هوش مصنوعی؛ فعلاً دارم بهینه‌سازی محدب، یادگیری ماشین و یادگیری عمیق می‌خونم."),
+    ("از بهمن ۱۴۰۴", "دستیار آموزشی مدار و الکترونیک", "دانشگاه صنعتی شریف، دکتر فاطمی‌زاده و دکتر رجائیان", "کمک به گروه‌ها توی آزمایشگاه، و ساخت یه آزمایش مجازی برای کلاس‌های آنلاین"),
+    ("۱۴۰۳ تا ۱۴۰۷ (پیش‌بینی)", "کارشناسی مهندسی برق", "دانشگاه صنعتی شریف", "معدل ۱۷٫۵۰ از ۲۰، و ۱۸٫۸۱ در درس‌های برق"),
+    ("۱۴۰۳", "رتبه‌ی ۲۹۵ کشوری کنکور", "ریاضی و فیزیک", "")],
+   """<h2>زبان‌ها</h2><ul class="hi"><li><b>سلام</b><small>فارسی، زبان مادری</small></li><li><b dir="ltr" lang="en">Hello</b><small>انگلیسی، روان</small></li></ul>""",
+   "<h2>زبان‌ها</h2><p>فارسی (زبان مادری)، انگلیسی (روان)</p>",
+   "رزومه‌ی مهرشاد ارشد، هم‌بنیان‌گذار جواب و برنامه‌نویس.")
 (OUT / "style.css").write_text(CSS, encoding="utf-8")
 (OUT / "site.js").write_text(JS, encoding="utf-8")

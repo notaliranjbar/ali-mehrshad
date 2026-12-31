@@ -47,8 +47,16 @@ function pose(p, t, i, look, wave) {
   arm.rotation.z = lerp(arm.rotation.z, sgn * (2.65 + 0.22 * Math.sin(t * 7)), wave)
 }
 
+// Frames 0 to 3 go down a ladder with the back to us; frame 4 has arrived, turns round and waves.
+function climb({ root, parts: { head, armR, armL, legR, legL } }, n) {
+  root.rotation.y = n === 4 ? -0.25 : Math.PI; head.rotation.set(0, 0, 0)
+  if (n === 4) { armL.rotation.set(0, 0, 2.7); return }
+  const a = [0.42, 0, -0.42, 0][n]
+  armR.rotation.set(-2.5 - a, 0, 0); armL.rotation.set(-2.5 + a, 0, 0); legR.rotation.x = -0.45 + a; legL.rotation.x = -0.45 - a
+}
+
 function mount(box) {
-  const kind = box.dataset.scene, still = box.dataset.still !== undefined
+  const kind = box.dataset.scene, still = box.dataset.still !== undefined, step = box.dataset.step
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches
   let gl
   try { gl = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: still }) } catch { return }
@@ -67,22 +75,23 @@ function mount(box) {
     ali.root.scale.setScalar(1.15); meh.root.scale.setScalar(1.15)
     ali.root.rotation.y = -0.3; meh.root.rotation.y = 0.3
     fit = (aspect) => {
-      const near = aspect < 1.5, x = near ? 22 : 37, k = near ? 0.33 : 0.46, high = Math.max(near ? 56 : 54, (near ? 70 : 108) / aspect), away = 260
+      const near = aspect < 1.5, x = near ? 22 : 37, k = near ? 0.33 : 0.46, high = Math.max(near ? 58 : 54, (near ? 68 : 108) / aspect), away = 260
       ali.root.position.set(x, 0, 6); meh.root.position.set(-x, 0, 6)
       mark.scale.setScalar(k); mark.position.set(0, 30.5 * k, -9)
       cam.fov = (2 * Math.atan(high / 2 / away) * 180) / Math.PI
-      const mid = -6.5 + high / 2; cam.position.set(0, mid + 22, away); cam.lookAt(0, mid, 0)
+      const mid = -8.2 + high / 2; cam.position.set(0, mid + 22, away); cam.lookAt(0, mid, 0)
     }
   } else {
     const p = person(kind, m); world.add(p.root); people.push(p)
     p.root.rotation.y = +(box.dataset.yaw ?? (kind === 'ali' ? -0.42 : -0.36))
     cam.position.set(0, 27, 88); cam.lookAt(0, 23.2, 0)
+    if (step !== undefined) { cam.position.set(0, 21, 146); cam.lookAt(0, 20.5, 0) }
   }
   const idx = kind === 'mehrshad' ? 1 : 0
   // Name tags float above the heads, as in the game.
   const tags = () => box.querySelectorAll('[data-tag]').forEach((el) => {
     const p = people[+el.dataset.tag].root.position, at = new THREE.Vector3(p.x, 43.5, p.z); cam.updateMatrixWorld(); at.project(cam)
-    el.style.left = `${(at.x + 1) * 50}%`; el.style.top = `${(1 - at.y) * 50}%`
+    box.style.setProperty(`--x${el.dataset.tag}`, `${(at.x + 1) * 50}%`); box.style.setProperty('--y', `${(1 - at.y) * 50}%`)
   })
   const size = () => {
     const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return
@@ -99,6 +108,18 @@ function mount(box) {
     for (const n of ['pointerup', 'pointercancel']) box.addEventListener(n, () => { drag = null })
   }
   const base = people[0].root.rotation.y
+  // Which character is under this point? (a box from its feet to a little above its hair)
+  const under = (e) => {
+    const r = box.getBoundingClientRect(), v = new THREE.Vector3(), at = (p, dx, y) => { v.set(p.x + dx, y, p.z).project(cam); return [(v.x + 1) / 2 * r.width, (1 - v.y) / 2 * r.height] }
+    const x = e.clientX - r.left, y = e.clientY - r.top
+    return people.findIndex(({ root: { position: p, scale: s } }) => { const [l, t] = at(p, -10 * s.x, 36 * s.y), [q, b] = at(p, 10 * s.x, 0); return x > l && x < q && y > t && y < b })
+  }
+  if (!still) {
+    let from = null
+    box.addEventListener('pointerdown', (e) => { from = [e.clientX, e.clientY] })
+    box.addEventListener('click', (e) => { if ((e.target !== gl.domElement && e.target !== box) || !from || Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 8) return; const i = under(e); if (i >= 0) box.dispatchEvent(new CustomEvent('tap', { detail: i })) })
+    if (kind === 'both') box.addEventListener('pointermove', (e) => { gl.domElement.style.cursor = e.target === gl.domElement && under(e) >= 0 ? 'pointer' : '' }, { passive: true })
+  }
   // Tapping a name makes that one wave back.
   let now = 0; const called = [-9, -9]; box.addEventListener('talk', (e) => { called[e.detail] = now })
   function draw(t) {
@@ -109,6 +130,7 @@ function mount(box) {
     if (still || calm) people.forEach((p) => { p.parts.head.rotation.set(0, -p.root.rotation.y * 0.55, 0) })
     if (kind === 'both') { world.rotation.y = still || calm ? 0 : lerp(world.rotation.y, mouse.x * 0.05, 0.06) }
     else { if (drag === null && Math.abs(spin) > 0.002 && !calm) spin = lerp(spin, Math.round(spin / (2 * Math.PI)) * 2 * Math.PI, 0.03); people[0].root.rotation.y = base + spin }
+    if (step !== undefined) climb(people[0], +step)
     gl.render(scene, cam)
   }
   gl.domElement.setAttribute('aria-hidden', 'true')
