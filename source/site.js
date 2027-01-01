@@ -55,7 +55,10 @@ function start(pg) {
     const man = $('.man', tl), years = $$('li', tl); let due = 0
     const set = () => {
       due = 0; const r = tl.getBoundingClientRect(), way = tl.offsetHeight - 98; if (!r.height) return
-      const y = calm ? way : Math.round(Math.max(0, Math.min(1, (innerHeight * 0.72 - r.top) / r.height)) * way), frame = y >= way ? 4 : Math.floor(y / 13) % 4
+      // He starts when the top of the ladder is well in view. On a tall window the page ends early, so he lands just before its end.
+      const from = r.top + scrollY - innerHeight * 0.72, to = Math.min(from + r.height, document.documentElement.scrollHeight - innerHeight - 48)
+      const part = calm || scrollY >= to ? 1 : Math.max(0, (scrollY - from) / (to - from)), y = Math.round(part * way), frame = y >= way ? 4 : Math.floor(y / 13) % 4
+      man.classList.toggle('home', frame === 4)
       man.style.transform = `translateY(${y}px)`; man.style.backgroundPositionX = `${-50 * frame}px`
       years.forEach((l) => l.classList.toggle('on', l.offsetTop < y + 46))
     }
