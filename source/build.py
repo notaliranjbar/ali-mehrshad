@@ -202,11 +202,12 @@ def cv(who, role, about, apps, rest, life, side, plain, desc):
     name, other = NAMES[who], "mehrshad" if who == "ali" else "ali"
     years = "".join(f"<li><time>{w}</time><h3>{t}</h3>{f'<em>{o}</em>' if o else ''}{f'<p>{x}</p>' if x else ''}</li>" for w, t, o, x in life)
     m, i, g = LINKS[who]
+    two = re.sub("، (.+)", r"، <span>\1</span>", role)  # the second title moves to the next line in one piece
     paper = f"""<section class="paper"><header><div><h1>{name}</h1><strong>{role}</strong><p>{about}</p><p class="c"><span>{m}</span><span>{i[12:]}</span><span>{g[8:]}</span></p></div>{photo(who, LAZY)}</header>
 <h2>جواب (javab.app)</h2><p>یه تیم هوش مصنوعی برای کسب‌وکارها که از شهریور ۱۴۰۵ دوتایی ساختیم: جواب مشتری توی پیام‌رسان‌ها و سایت، نوبت‌دهی، اپراتور تلفنی، حسابداری و انبار، و اتصال به فروشگاه‌های اینترنتی. ساخته‌شده با <bdi dir="ltr">Python، FastAPI، PostgreSQL، Redis، React، TypeScript، Docker</bdi>.</p>
 <h2>پروژه‌ها</h2><div class="g o">{"".join(f'<div><h3>{bdi(a["name"])}</h3><small>{a["kind"]}، {"، ".join(bdi(t) for t in a["tech"])}</small><p>{a["text"]}</p></div>' for a in apps)}</div><div class="g" style="margin-top:5px">{"".join(f'<div><h3>{bdi(r["name"])}</h3><small>{r["kind"]}</small><p>{r["text"]}</p></div>' for r in rest)}</div>
 <h2>سابقه و تحصیلات</h2>{"".join(f'<div class="j"><time>{w}</time><div><h3>{t}</h3>{f"، {o}" if o else ""}{f"<p>{x}</p>" if x else ""}</div></div>' for w, t, o, x in life)}{plain}</section>"""
-    page(f"{who}.html", f"{name}، {role}", desc, f"""<div class="dark"><div class="w top"><div><h1>{name}</h1><strong>{role}</strong><p class="ab">{about}</p><div class="ibs">{contact(who)}<button class="btn pale" onclick="print()">رزومه (PDF)</button></div></div>
+    page(f"{who}.html", f"{name}، {role}", desc, f"""<div class="dark"><div class="w top"><div><h1>{name}</h1><strong>{two}</strong><p class="ab">{about}</p><div class="ibs">{contact(who)}<button class="btn pale" onclick="print()">رزومه (PDF)</button></div></div>
 <div class="face" {says(who)}>{photo(who)}<div class="face3d" data-scene="{who}"><img src="a/{who}-3d.webp" width="900" height="1000" fetchpriority="high" decoding="sync" alt="{name} به شکل شخصیت ماینکرفت"></div><div class="talk" aria-live="polite" hidden><p></p></div></div></div></div>
 <main class="w cv">{javab()}
 {projects(apps, rest)}
@@ -261,7 +262,7 @@ def founder(who, role, study) -> str:
 page("index.html", "علی و مهرشاد، هم‌بنیان‌گذاران جواب", "علی حسنی رنجبر و مهرشاد ارشد، هم‌بنیان‌گذاران جواب، یک تیم هوش مصنوعی برای کسب‌وکارها. معرفی، پروژه‌ها و رزومه‌ی هر دو.", f"""<div class="dark hero"><div class="w"><h1>علی و مهرشاد، هم‌بنیان‌گذاران جواب</h1>
 <p>جواب یه تیم هوش مصنوعی برای کسب‌وکارهاست؛ چند تا ایجنت هماهنگ که ۲۴ ساعته و سریع کارها رو انجام می‌دن.</p></div>
 <div class="stage" data-scene="both" {says("ali", "mehrshad")}><picture><source media="(max-width:760px)" srcset="a/both-m.webp"><img src="a/both.webp" width="1600" height="640" fetchpriority="high" alt="علی و مهرشاد به شکل شخصیت‌های ماینکرفت، دو طرف نشان جواب که از بلوک ساخته شده"></picture>{tag(0, "ali")}{tag(1, "mehrshad")}{cv_button("ali", "pale", ' data-at="0"')}{cv_button("mehrshad", "pale", ' data-at="1"')}<div class="talk" aria-live="polite" hidden><p></p></div></div></div>
-<main><section class="w sec duo" aria-label="بنیان‌گذاران">{founder("ali", "برنامه‌نویس فول‌استک", "علوم کامپیوتر امیرکبیر")}{founder("mehrshad", "برنامه‌نویس", "مهندسی برق شریف")}</section>
+<main><section class="w sec duo" aria-label="بنیان‌گذاران">{founder("ali", "برنامه‌نویس فول‌استک", "علوم کامپیوتر امیرکبیر")}{founder("mehrshad", "برنامه‌نویس هوش مصنوعی و اتوماسیون", "مهندسی برق شریف")}</section>
 <section class="w sec" style="padding-bottom:72px"><div class="why"><h2>چرا جواب رو ساختیم؟</h2><p>چون می‌خواستیم هوش مصنوعی به کسب‌وکارهای سنتی ایران هم برسه؛ به مغازه‌ای که هنوز حسابش توی دفتره و صاحبش خودش جواب همه رو می‌ده.</p></div>
 <p class="hint">{HINT}</p>{team()}</section></main>
 <div class="dark"><div class="w doors one">{SITE}</div></div>{agent_sheet()}""")
@@ -290,7 +291,7 @@ cv("ali", "هم‌بنیان‌گذار جواب و برنامه‌نویس فو
    "<h2>زبان‌ها و فعالیت‌ها</h2><p>فارسی (زبان مادری)، انگلیسی، آلمانی و عربی (روان)، چینی (B1). دستیار اجرایی دبیر جوانان اکو، و عضو انجمن صلح غرب آسیا؛ هر دو با گواهی.</p>",
    "رزومه‌ی علی حسنی رنجبر، هم‌بنیان‌گذار جواب و برنامه‌نویس فول‌استک.")
 
-cv("mehrshad", "هم‌بنیان‌گذار جواب و برنامه‌نویس",
+cv("mehrshad", "هم‌بنیان‌گذار جواب، برنامه‌نویس هوش مصنوعی و اتوماسیون",
    "برق شریف می‌خونم. رزرو غذای دانشگاه، ددلاین‌ها، قطعی برق خونه: هر کاری که هی تکرار می‌شد رو دادم دست یه ربات. جواب همین کار رو برای کسب‌وکارها می‌کنه.",
    [app("سمادیار", "ربات رزرو غذای شریف", "غذای دانشگاه رو خودش رزرو می‌کنه. باز شدن رزرو رو خبر می‌ده، با سلیقه و اعتبار هر نفر غذا انتخاب می‌کنه و از انتخاب‌های قبلیش یاد می‌گیره. همه‌ش توی یه مینی‌اپ یوزرفرندلی تلگرام.", ["JavaScript", "Telegram Mini App"], "https://t.me/SamadyarBot", "a/samadyar-192.webp", "samadyar-screen", "silver", "#cfe0ff"),
     app("CW Autopilot", "دستیار درس‌های شریف", "فایل، تکلیف و نمره‌ی جدید رو خبر می‌ده، ددلاین‌ها رو یادآوری می‌کنه و تمرین رو از خود تلگرام تحویل می‌ده. برنامه‌ی هفتگی، امتحان‌ها و کارنامه هم توی مینی‌اپشه، که کسی مجبور نباشه با UI سایت دانشگاه سروکله بزنه.", ["Python", "JavaScript"], "https://t.me/CW_AutopilotBot", "a/cw-autopilot-192.webp", "cw-autopilot-screen", "burgundy", "#fbd9d0"),
@@ -306,4 +307,4 @@ cv("mehrshad", "هم‌بنیان‌گذار جواب و برنامه‌نویس
     ("۱۴۰۳", "رتبه‌ی ۲۹۵ کشوری کنکور", "ریاضی و فیزیک", "")],
    tongues(("FA", "فارسی", "زبان مادری"), ("EN", "انگلیسی", "روان")),
    "<h2>زبان‌ها</h2><p>فارسی (زبان مادری)، انگلیسی (روان)</p>",
-   "رزومه‌ی مهرشاد ارشد، هم‌بنیان‌گذار جواب و برنامه‌نویس.")
+   "رزومه‌ی مهرشاد ارشد، هم‌بنیان‌گذار جواب، برنامه‌نویس هوش مصنوعی و اتوماسیون.")
